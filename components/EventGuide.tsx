@@ -352,24 +352,6 @@ const AFTER: Step[] = [
   },
 ];
 
-const FAIR: [string, string][] = [
-  ["Duplicate entries", "Each team has exactly one plan per round, and it autosaves. There's no \"submit again\"."],
-  ["Mobbing the leader", "A slot can only be halved once per round. Extra attackers still pay ₹12 Cr."],
-  ["Attacking to steal viewers", "Lost viewers switch off. Attacking never gives you viewers."],
-  ["Penny marketing", "Marketing is in whole crores, so the minimum is ₹1 Cr. And the equal third means a ₹0 rival still keeps some viewers."],
-  ["Zero marketing wipes you out", "1/3 of every shared genre is split equally, so every channel airing it always gets some viewers."],
-  ["Rich team buys everything", "Marketing is capped at ₹40 Cr per slot."],
-  ["Spending money you don't have", "The app blocks any plan that costs more than your cash."],
-  ["Hoarding", "At least 2 real shows every round, waived only under ₹11 Cr."],
-  ["Peeking", "Not allowed. Picks stay hidden from everyone until the round locks."],
-  ["Deals between teams", "Talking is fine between rounds, but promises aren't binding, no money can move between teams, and there's no talking during the decide step."],
-  ["Leaked ratings", "Each night's data stays locked in the app until the host starts the round."],
-  ["Phone dies at the deadline", "Every change autosaves and the last saved plan counts. Any teammate can log in elsewhere, and the host can add 1 minute once per round."],
-  ["Registering people without asking", "The public Teams page shows who registered each team. Report it to Analytica and an admin removes them."],
-  ["Passcode guessing", "Passcodes are at least 6 characters and stored hashed. A team name locks for 10 minutes after 5 wrong attempts."],
-  ["Joining the wrong game", "Only one game can be open or running at a time. A code only works while its game is open, and joining closes when Round 1 starts."],
-];
-
 // ───────────────────────────── rendering ─────────────────────────────
 
 function Timeline({ steps, start }: { steps: Step[]; start: number }) {
@@ -487,21 +469,6 @@ export function EventGuide() {
             </p>
           </div>
         </Reveal>
-      </div>
-
-      {/* Fair play */}
-      <div className="mt-24">
-        <Chapter eyebrow="Fair play" title="Playing fair" sub="The rules that keep the game fair for every team." />
-        <div className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2">
-          {FAIR.map(([t, d], i) => (
-            <Reveal key={t} from={i % 2 ? "right" : "left"} delay={(i % 2) * 60}>
-              <div className="panel h-full p-4">
-                <div className="font-semibold">{t}</div>
-                <p className="mt-1 text-sm text-ink-400">{d}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
       </div>
 
       {/* Cheat sheet */}

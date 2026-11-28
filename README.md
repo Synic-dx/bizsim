@@ -1,4 +1,6 @@
-# BizSim · Final Round
+# Business Simulation Game
+
+Analytica × Appl-i × 180DC × Econom-i
 
 Web app for **Final Round**: teams run a TV channel for 6 nights, pick shows, spend on marketing, and attack rivals. Most cash after Round 6 wins.
 

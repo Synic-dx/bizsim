@@ -7,8 +7,8 @@ const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "BizSim · Final Round", template: "%s · BizSim" },
-  description: "Run a TV channel for six nights. Most cash wins.",
+  title: { default: "Business Simulation Game · Analytica × Appl-i × 180DC × Econom-i", template: "%s · Business Simulation Game" },
+  description: "Run a TV channel for six nights. Most cash wins. Analytica × Appl-i × 180DC × Econom-i.",
 };
 
 export const viewport: Viewport = {

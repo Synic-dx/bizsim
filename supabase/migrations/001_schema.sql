@@ -1,4 +1,4 @@
--- BizSim / Final Round: schema
+-- Business Simulation Game: schema
 -- Run in order: 001_schema.sql, 002_functions.sql, 003_seed.sql
 
 create extension if not exists pgcrypto with schema extensions;

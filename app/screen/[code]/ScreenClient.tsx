@@ -32,7 +32,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-4">
           <span className="size-4 rounded-full bg-onair shadow-[0_0_14px] shadow-onair" />
-          <span className="display text-4xl">Biz<span className="text-amber">Sim</span></span>
+          <span className="display truncate text-3xl lg:text-4xl">Business <span className="text-amber">Simulation</span> Game</span>
           <span className="label hidden truncate text-base sm:inline">{view.game.name}</span>
         </div>
         <div className="flex items-center gap-4">

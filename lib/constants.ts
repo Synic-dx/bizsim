@@ -150,3 +150,6 @@ export function emptyRatings(): Ratings {
   }
   return r;
 }
+
+export const EVENT_NAME = "Business Simulation Game";
+export const PARTNERS = ["Analytica", "Appl-i", "180DC", "Econom-i"] as const;

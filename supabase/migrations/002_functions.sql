@@ -1,4 +1,4 @@
--- BizSim / Final Round: database functions
+-- Business Simulation Game: database functions
 -- Every function is callable only by the service role (the Next.js server).
 
 -- ───────────────────────────── student search ─────────────────────────────

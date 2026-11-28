@@ -1,4 +1,4 @@
--- BizSim / Final Round: reference data
+-- Business Simulation Game: reference data
 
 insert into genres (code, name, sort_order) values
   ('CRIME',   'Crime Drama', 1),

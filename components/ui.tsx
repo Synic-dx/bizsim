@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
-import { GENRES, type GenreCode } from "@/lib/constants";
+import { EVENT_NAME, GENRES, type GenreCode } from "@/lib/constants";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -204,12 +204,12 @@ export function Channel({ n, className }: { n: number; className?: string }) {
 
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
-    <Link href={href} className={cx("group inline-flex items-center gap-2", className)} aria-label="BizSim home">
-      <span className="relative grid size-7 place-items-center rounded-[5px] border border-ink-600 bg-ink-800">
+    <Link href={href} className={cx("group inline-flex min-w-0 items-center gap-2", className)} aria-label={`${EVENT_NAME} home`}>
+      <span className="relative grid size-7 shrink-0 place-items-center rounded-[5px] border border-ink-600 bg-ink-800">
         <span className="size-2 rounded-full bg-onair shadow-[0_0_8px] shadow-onair group-hover:animate-blink" />
       </span>
-      <span className="display text-[22px] tracking-tight">
-        Biz<span className="text-amber">Sim</span>
+      <span className="display truncate text-[18px] tracking-tight sm:text-[22px]">
+        Business <span className="text-amber">Simulation</span> Game
       </span>
     </Link>
   );

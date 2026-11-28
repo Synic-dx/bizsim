@@ -1,114 +1,73 @@
 import Link from "next/link";
-import { ColorBars, Logo, OnAir } from "@/components/ui";
-import { DEFAULT_RULES, GENRES, GENRE_CODES, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
+import { LoginForm } from "@/components/LoginForm";
+import { ColorBars, OnAir } from "@/components/ui";
+import { PARTNERS } from "@/lib/constants";
 
 export default function Home() {
-  const cfg = DEFAULT_RULES.slot_config;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 pb-16 pt-5 sm:px-8">
-      <nav className="flex items-center justify-between">
-        <Logo />
-        <div className="flex items-center gap-0.5 text-sm sm:gap-1">
-          <Link href="/teams" className="key key-ghost min-h-9 px-3">Teams</Link>
-          <Link href="/leaderboard" className="key key-ghost min-h-9 px-3">Leaderboard</Link>
-        </div>
-      </nav>
+    <main className="grid min-h-dvh lg:h-dvh lg:grid-cols-[1.15fr_1fr] lg:overflow-hidden">
+      {/* Left: identity only */}
+      <section className="relative flex flex-col justify-between overflow-hidden border-ink-800 px-6 pb-6 pt-8 sm:px-10 lg:border-r lg:px-14 lg:py-12">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 animate-sweep bg-gradient-to-b from-transparent via-white/[0.025] to-transparent" />
+        <OnAir live label="Final Round · Live event" className="self-start" />
 
-      <section className="mt-10 grid items-center gap-10 lg:mt-20 lg:grid-cols-[1.1fr_1fr]">
-        <div>
-          <OnAir live label="Final Round · Live event" />
-          <h1 className="display mt-5 text-[clamp(3.5rem,11vw,8.5rem)]">
-            Six nights.
+        <div className="my-10 lg:my-0">
+          <h1 className="display text-[clamp(3.25rem,9vw,8.5rem)]">
+            Business
             <br />
-            Four slots.
+            <span className="text-amber">Simulation</span>
             <br />
-            <span className="text-amber">One channel</span> left standing.
+            Game
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-300 sm:text-lg">
-            You run a TV channel. Each night you pick shows, set marketing and maybe attack a rival. Every viewer pays ₹1 Cr. Crowded genres
-            lose money, and a quiet one can keep you safe. The most cash after Round 6 wins.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register" className="key key-primary min-h-12 px-6 text-base">Register a team</Link>
-            <Link href="/login" className="key min-h-12 px-6 text-base">Team login</Link>
-          </div>
-        </div>
-
-        {/* The "monitor" */}
-        <div className="relative">
-          <div className="panel rack p-3 pt-6">
-            <div className="relative overflow-hidden rounded-md border border-ink-950 shadow-[inset_0_0_40px_rgba(0,0,0,.8)]">
-              <ColorBars className="aspect-[16/10] w-full" animated />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 animate-sweep bg-gradient-to-b from-transparent via-white/[0.07] to-transparent" />
-              <div className="absolute inset-x-3 bottom-3 rounded-sm bg-ink-950/85 px-3 py-2 backdrop-blur-sm sm:inset-x-6 sm:bottom-6 sm:px-4 sm:py-3">
-                <div className="label text-amber">Tonight</div>
-                <div className="display text-2xl sm:text-3xl">Please stand by</div>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between px-1">
-              <span className="label">Studio monitor A</span>
-              <span className="flex gap-1.5">
-                {GENRE_CODES.map((g) => (
-                  <span key={g} title={GENRES[g].name} className="size-2 rounded-full" style={{ background: GENRES[g].color }} />
-                ))}
+          <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium text-ink-200 sm:text-lg">
+            {PARTNERS.map((p, i) => (
+              <span key={p} className="flex items-center gap-3">
+                {i > 0 ? <span className="text-onair" aria-hidden>×</span> : null}
+                {p}
               </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Rate card */}
-      <section className="mt-14 grid gap-4 sm:mt-20 md:grid-cols-[1.4fr_1fr]">
-        <div className="panel overflow-x-auto">
-          <div className="flex items-center justify-between border-b border-ink-700/70 px-4 py-2.5">
-            <span className="label">Rate card</span>
-            <span className="label">₹1 Cr per viewer</span>
-          </div>
-          <table className="w-full min-w-[22rem] text-left">
-            <thead>
-              <tr className="label">
-                <th className="px-4 py-2 font-medium">Slot</th>
-                <th className="px-4 py-2 text-right font-medium">Viewers</th>
-                <th className="px-4 py-2 text-right font-medium">Show cost</th>
-                <th className="px-4 py-2 text-right font-medium">Break-even</th>
-              </tr>
-            </thead>
-            <tbody className="num">
-              {SLOT_CODES.map((s) => (
-                <tr key={s} className="border-t border-ink-700/60">
-                  <td className="display px-4 py-3 text-xl sm:text-2xl">{SLOT_LABEL[s]}</td>
-                  <td className="px-4 py-3 text-right">{cfg[s].viewers}</td>
-                  <td className="px-4 py-3 text-right">₹{cfg[s].cost} Cr</td>
-                  <td className="px-4 py-3 text-right text-ink-400">{cfg[s].cost} viewers</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="panel p-5">
-          <div className="label mb-3">Each night</div>
-          <ol className="space-y-4">
-            {[
-              ["Air", "A genre or a free Rerun in each slot. At least 2 real shows."],
-              ["Market", "₹0 to ₹40 Cr per slot. A third of a shared genre splits evenly. The other two-thirds splits by spend."],
-              ["Attack", "₹12 Cr, once a night. Halves one rival's slot. Everyone sees who did it."],
-            ].map(([t, d], i) => (
-              <li key={t} className="flex gap-3">
-                <span className="display w-6 text-2xl text-amber">{i + 1}</span>
-                <div>
-                  <div className="font-semibold">{t}</div>
-                  <div className="text-sm text-ink-400">{d}</div>
-                </div>
-              </li>
             ))}
-          </ol>
+          </p>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-400 sm:text-base">
+            Run a TV channel for six nights. Pick shows, spend on marketing, attack rivals. Most cash wins.
+          </p>
+        </div>
+
+        <div className="flex items-end justify-between gap-6">
+          <ColorBars className="h-8 w-44 rounded-sm opacity-90 sm:h-10 sm:w-56" />
+          <nav className="flex gap-4 text-sm text-ink-400">
+            <Link href="/teams" className="hover:text-paper">Teams</Link>
+            <Link href="/leaderboard" className="hover:text-paper">Leaderboard</Link>
+          </nav>
         </div>
       </section>
 
-      <footer className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-5 text-sm text-ink-500">
-        <span>Final Round · run by Analytica</span>
-        <Link href="/admin" className="hover:text-ink-300">Admin</Link>
-      </footer>
+      {/* Right: get in */}
+      <section className="flex items-center justify-center bg-ink-900/50 px-5 py-10 sm:px-10">
+        <div className="w-full max-w-sm">
+          <div className="label text-amber">Team login</div>
+          <h2 className="display mt-1 text-5xl">Back on air</h2>
+          <div className="mt-6">
+            <LoginForm />
+          </div>
+
+          <div className="my-7 flex items-center gap-3">
+            <span className="h-px flex-1 bg-ink-700" />
+            <span className="label">New team?</span>
+            <span className="h-px flex-1 bg-ink-700" />
+          </div>
+
+          <Link href="/register" className="key h-12 w-full text-base">
+            Register as team leader
+          </Link>
+          <p className="mt-3 text-center text-xs text-ink-400">
+            One person registers for the team (1 to 3 people) and shares the passcode.
+          </p>
+
+          <p className="mt-10 text-center text-xs text-ink-500">
+            Forgot your passcode? Ask an organiser. <Link href="/admin" className="hover:text-ink-300">Admin</Link>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

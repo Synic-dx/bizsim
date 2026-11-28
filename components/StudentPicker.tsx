@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { searchStudents, type StudentHit } from "@/actions/public";
-import { cx } from "./ui";
+import { InputSpinner, cx } from "./ui";
 
 /** Autocomplete over the student list. Only picks from the list are accepted. */
 export function StudentPicker({
@@ -25,7 +25,9 @@ export function StudentPicker({
 
   useEffect(() => {
     if (q.trim().length < 2) {
+      seq.current++;
       setHits([]);
+      setLoading(false);
       return;
     }
     const n = ++seq.current;
@@ -64,7 +66,7 @@ export function StudentPicker({
   return (
     <div className="relative">
       <input
-        className="field"
+        className="field pr-10"
         role="combobox"
         aria-expanded={open && hits.length > 0}
         aria-controls={listId}
@@ -85,10 +87,10 @@ export function StudentPicker({
           if (e.key === "Escape") setOpen(false);
         }}
       />
-      {loading ? <span className="absolute right-3 top-1/2 -translate-y-1/2 label">…</span> : null}
+      <InputSpinner show={loading} label="Searching students" />
       {open && q.trim().length >= 2 ? (
-        <ul id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-auto rounded-md border border-ink-600 bg-ink-850 py-1 shadow-2xl">
-          {hits.length === 0 && !loading ? <li className="px-3.5 py-3 text-sm text-ink-400">No student found. Ask Analytica to add you.</li> : null}
+        <ul id={listId} role="listbox" className={cx("absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-auto rounded-md border border-ink-600 bg-ink-850 py-1 shadow-2xl transition-opacity duration-150", loading && hits.length > 0 && "opacity-60")}>
+          {hits.length === 0 ? <li className="px-3.5 py-3 text-sm text-ink-400">{loading ? "Searching…" : "No student found. Ask Analytica to add you."}</li> : null}
           {hits.map((h, i) => {
             const ok = pickable(h);
             return (

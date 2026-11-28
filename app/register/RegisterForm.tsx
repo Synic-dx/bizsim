@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkTeamName, registerTeam, type StudentHit } from "@/actions/public";
 import { StudentPicker } from "@/components/StudentPicker";
-import { Button, Field, Notice, Panel, cx } from "@/components/ui";
+import { Button, Field, InputSpinner, Notice, Panel, cx } from "@/components/ui";
 
 function Step({ n, title, children, done }: { n: number; title: string; children: React.ReactNode; done?: boolean }) {
   return (
@@ -123,9 +123,17 @@ export default function RegisterForm() {
         <Field
           label="Team name"
           error={nameState === "taken" ? "Taken. Try another." : nameState === "invalid" && name.trim().length >= 3 ? "Letters, numbers, spaces, - and _ only (3 to 24)." : null}
-          hint={nameState === "available" ? <span className="text-up">Available</span> : nameState === "checking" ? "Checking…" : "3 to 24 characters"}
+          hint={nameState === "available" ? <span className="text-up">Available</span> : nameState === "checking" ? "Checking availability…" : "3 to 24 characters"}
         >
-          <input className="field" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Prime Time" autoComplete="off" />
+          <div className="relative">
+            <input className="field pr-10" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Prime Time" autoComplete="off" />
+            <InputSpinner show={nameState === "checking"} label="Checking name" />
+            {nameState === "available" || nameState === "taken" ? (
+              <span className={cx("pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold animate-pop", nameState === "available" ? "text-up" : "text-down")} aria-hidden>
+                {nameState === "available" ? "✓" : "✕"}
+              </span>
+            ) : null}
+          </div>
         </Field>
       </Step>
 

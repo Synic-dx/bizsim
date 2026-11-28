@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { login, searchTeamNames } from "@/actions/public";
 import { PasscodeInput } from "@/app/register/RegisterForm";
-import { Button, Field, Notice, cx } from "./ui";
+import { Button, Field, InputSpinner, Notice, cx } from "./ui";
 
 /** Team name + passcode login. Used on the landing page and /login. */
 export function LoginForm({ autoFocus }: { autoFocus?: boolean }) {
@@ -16,9 +16,24 @@ export function LoginForm({ autoFocus }: { autoFocus?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const seq = useRef(0);
 
   useEffect(() => {
-    const t = setTimeout(async () => setSugs(name.trim() ? await searchTeamNames(name).catch(() => []) : []), 200);
+    const n = ++seq.current;
+    if (!name.trim()) {
+      setSugs([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const t = setTimeout(async () => {
+      const res = await searchTeamNames(name).catch(() => []);
+      if (n === seq.current) {
+        setSugs(res);
+        setSearching(false);
+      }
+    }, 200);
     return () => clearTimeout(t);
   }, [name]);
 
@@ -43,7 +58,7 @@ export function LoginForm({ autoFocus }: { autoFocus?: boolean }) {
       <Field label="Team name">
         <div className="relative">
           <input
-            className="field"
+            className="field pr-10"
             value={name}
             autoFocus={autoFocus}
             autoComplete="username"
@@ -52,6 +67,7 @@ export function LoginForm({ autoFocus }: { autoFocus?: boolean }) {
             onBlur={() => setTimeout(() => setOpen(false), 150)}
             placeholder="Your team's name"
           />
+          <InputSpinner show={searching && open} label="Searching teams" />
           {open && sugs.length > 0 && !sugs.some((s) => s.toLowerCase() === name.trim().toLowerCase()) ? (
             <ul className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-ink-600 bg-ink-850 shadow-2xl">
               {sugs.map((s) => (

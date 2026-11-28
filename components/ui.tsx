@@ -30,6 +30,23 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
+/** Spinner pinned to the right edge of a text input while a search is in flight. Parent must be `relative`. */
+export function InputSpinner({ show, label = "Searching" }: { show: boolean; label?: string }) {
+  return (
+    <span
+      role="status"
+      aria-live="polite"
+      className={cx(
+        "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-amber transition-opacity duration-200",
+        show ? "opacity-100" : "opacity-0",
+      )}
+    >
+      <span className="block size-4 animate-spin rounded-full border-2 border-current border-r-transparent [animation-duration:700ms]" />
+      <span className="sr-only">{show ? `${label}…` : ""}</span>
+    </span>
+  );
+}
+
 export function Panel({ label, right, children, className, rack }: { label?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; rack?: boolean }) {
   return (
     <section className={cx("panel", rack && "rack", className)}>

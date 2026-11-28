@@ -65,7 +65,7 @@ export default function StudentsAdmin() {
 
       <Panel>
         <div className="flex flex-wrap gap-3 border-b border-ink-700/70 p-3">
-          <input className="field min-h-10 min-w-0 flex-1 sm:max-w-sm" placeholder="Search name, roll number or email" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field min-h-10 min-w-0 flex-1 sm:max-w-sm" placeholder="Search name or roll number" value={q} onChange={(e) => setQ(e.target.value)} />
           <select className="field min-h-10 w-40" value={batch} onChange={(e) => setBatch(e.target.value ? Number(e.target.value) : "")}>
             <option value="">All batches</option>
             {[2024, 2025, 2026].map((b) => <option key={b} value={b}>{b}</option>)}

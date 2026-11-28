@@ -257,7 +257,7 @@ export async function saveDefaultRules(rules: Rules) {
 export async function listStudents(q = "", batch?: number) {
   return act(async () => {
     let query = db().from("students").select("id, roll_no, name, email, batch, created_at, team_members(teams(name))").order("roll_no").limit(500);
-    if (q.trim()) { const t = q.trim().replace(/[%,()]/g, ""); query = query.or(`name.ilike.%${t}%,roll_no.ilike.${t}%,email.ilike.%${t}%`); }
+    if (q.trim()) { const t = q.trim().replace(/[%,()]/g, ""); query = query.or(`name.ilike.%${t}%,roll_no.ilike.${t}%`); }
     if (batch) query = query.eq("batch", batch);
     const rows = (must(await query) ?? []) as unknown as { id: string; roll_no: string; name: string; email: string | null; batch: number; team_members: { teams: { name: string } }[] }[];
     const all = (must(await db().from("students").select("batch, team_members(team_id)")) ?? []) as unknown as { batch: number; team_members: unknown[] }[];

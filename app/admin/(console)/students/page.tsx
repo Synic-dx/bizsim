@@ -133,7 +133,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
         Paste CSV with columns <code className="num text-amber">roll_no,name,batch,email</code> (email optional, header row fine). Existing roll numbers are updated. You can also use
         Supabase&apos;s Table Editor → Import data from CSV on the <code className="num">students</code> table.
       </p>
-      <textarea className="field num mt-3 min-h-64 text-xs" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"roll_no,name,batch\n2025IPM001,Aarav Mehta,2025"} />
+      <textarea className="field num mt-3 min-h-64 text-xs" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"roll_no,name,batch,email\n2025IPM001,Aarav Mehta,2025,i25aaravm@iimidr.ac.in"} />
       <input
         type="file"
         accept=".csv,text/csv"

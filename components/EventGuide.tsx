@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
 import { ColorBars } from "./ui";
 import { cx } from "@/lib/cx";
-import { DEFAULT_RULES, GENRES, GENRE_CODES, PARTNERS, SLOT_CODES, SLOT_LABEL, type GenreCode } from "@/lib/constants";
+import { DEFAULT_RULES, GENRES, GENRE_CODES, PARTNERS, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
 
 const cfg = DEFAULT_RULES.slot_config;
 
@@ -130,7 +130,7 @@ const ROUND: Step[] = [
     body: (
       <>
         <p>
-          The host starts the round. Tonight&apos;s headline appears (like &ldquo;Cricket World Cup final&rdquo;), along with what % of each slot&apos;s viewers want each of the 6 genres:
+          The host starts the round. Tonight&apos;s headline appears, along with what % of each slot&apos;s viewers want each of the 6 genres:
           Crime Drama, Reality, News, Comedy, Sports and Documentary. In every slot the 6 numbers add up to 100%, always in multiples of 5%.
         </p>
         <p className="mt-3">
@@ -352,15 +352,6 @@ const AFTER: Step[] = [
   },
 ];
 
-const NIGHTS: [number, string, GenreCode | null][] = [
-  [1, "Season premiere week", null],
-  [2, "Election results day", "NEWS"],
-  [3, "Cricket World Cup final", "SPORTS"],
-  [4, "Reality show finale leaks online", "REALITY"],
-  [5, "True crime docuseries goes viral", "CRIME"],
-  [6, "Comedy festival weekend", "COMEDY"],
-];
-
 const FAIR: [string, string][] = [
   ["Duplicate entries", "Each team has exactly one plan per round, and it autosaves. There's no \"submit again\"."],
   ["Mobbing the leader", "A slot can only be halved once per round. Extra attackers still pay ₹12 Cr."],
@@ -430,8 +421,7 @@ export function EventGuide() {
         <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">How the event runs</h2>
         <p className="mx-auto mt-4 max-w-2xl text-ink-300">
           You run a TV channel for 6 nights. Every night you choose a show for each of 4 time slots, decide how much to spend on marketing, and maybe attack a rival. Every
-          viewer earns you ₹1 Cr, and airing a show costs more in prime time. It&apos;s The Broadcast from Game of Shadows with one change: you now have to make a profit, not
-          just get viewers. A crowded genre can lose you money, while a quiet genre nobody else picks can keep you safe.
+          viewer earns you ₹1 Cr, and airing a show costs more in prime time. You have to make a profit, not just get viewers: a crowded genre can lose you money, while a quiet genre nobody else picks can keep you safe.
         </p>
       </Reveal>
       <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
@@ -461,35 +451,14 @@ export function EventGuide() {
         <Timeline steps={ROUND} start={BEFORE.length + 1} />
       </div>
 
-      {/* Themed nights */}
-      <div className="mt-10">
-        <Chapter eyebrow="Part 3" title="Six themed nights" sub="Each night, one genre spikes to match the headline. Watch which one, and how many other channels will chase it." />
-        <div className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NIGHTS.map(([n, h, g], i) => (
-            <Reveal key={n} from={i % 2 ? "right" : "left"} delay={(i % 3) * 80}>
-              <div className="panel h-full overflow-hidden">
-                <div className="h-1.5" style={{ background: g ? GENRES[g].color : "var(--color-ink-600)" }} />
-                <div className="p-4">
-                  <div className="flex items-baseline justify-between">
-                    <span className="display text-4xl text-ink-500">{n}</span>
-                    <span className="label">{g ? `${GENRES[g].name} spikes` : "Mixed night"}</span>
-                  </div>
-                  <div className="mt-1 font-semibold">&ldquo;{h}&rdquo;</div>
-                </div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-
       <div className="mt-20">
-        <Chapter eyebrow="Part 4" title="Half-time and the end" />
+        <Chapter eyebrow="Part 3" title="Half-time and the end" />
         <Timeline steps={AFTER} start={BEFORE.length + ROUND.length + 1} />
       </div>
 
       {/* Worked example */}
       <div className="mt-10">
-        <Chapter eyebrow="Putting it together" title="A full worked example" sub="Cricket final night. 8 PM has 240 viewers and a show costs ₹30 Cr. 60% want Sports (144 viewers) and 15% want Comedy (36 viewers)." />
+        <Chapter eyebrow="Putting it together" title="A full worked example" sub="Say 8 PM has 240 viewers and a show costs ₹30 Cr. 60% want Sports (144 viewers) and 15% want Comedy (36 viewers)." />
         <Reveal from="up" className="mx-auto max-w-3xl">
           <div className="panel p-5 sm:p-6">
             <Bullets
@@ -522,7 +491,7 @@ export function EventGuide() {
 
       {/* Fair play */}
       <div className="mt-24">
-        <Chapter eyebrow="Fair play" title="Loopholes, closed" sub="Things that went wrong in older games, and how this one stops them." />
+        <Chapter eyebrow="Fair play" title="Playing fair" sub="The rules that keep the game fair for every team." />
         <div className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2">
           {FAIR.map(([t, d], i) => (
             <Reveal key={t} from={i % 2 ? "right" : "left"} delay={(i % 2) * 60}>

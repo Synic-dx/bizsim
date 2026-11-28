@@ -67,7 +67,7 @@ export default function Home() {
             <Link href="/register" className="key h-12 w-full text-base">Register as team leader</Link>
             <p className="mt-3 text-center text-xs text-ink-400">One person registers for the team (1 to 3 people) and shares the passcode.</p>
             <p className="mt-10 text-center text-xs text-ink-500">
-              Forgot your passcode? Ask an organiser. <Link href="/admin" className="hover:text-ink-300">Admin</Link>
+              Forgot your passcode? Ask an organiser.
             </p>
           </div>
         </section>

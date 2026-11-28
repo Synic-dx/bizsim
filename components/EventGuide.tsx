@@ -79,12 +79,11 @@ const BEFORE: Step[] = [
         <p>One person registers for the whole team, as the team leader. No login is needed to register.</p>
         <Bullets
           items={[
-            <>Search for yourself in the IPM student list by name or roll number. Type 2 or more characters and up to 8 matches appear (Name · Roll number · Batch). &ldquo;shin&rdquo; finds Shinjan Garain, and &ldquo;2025IPM12&rdquo; finds 2025IPM120 to 2025IPM129.</>,
+            <>Search for yourself in the IPM student list by name or roll number. Type 2 or more characters and up to 8 matches appear (Name · Roll number · Batch). Part of a name or the start of a roll number both work.</>,
             <>Add up to 2 teammates the same way, or leave those boxes empty. Teams are {b("1 to 3 people")}, and batches can mix.</>,
             <>Only people on the list can be picked, never free text. Anyone already in a team is greyed out as &ldquo;Already in team …&rdquo;. {b("Nobody can be in two teams.")}</>,
             <>Pick a team name: 3 to 24 characters, letters, numbers, spaces, - and _. It is checked live as you type. &ldquo;Prime Time&rdquo;, &ldquo;prime time&rdquo; and &ldquo; Prime  Time &rdquo; all count as the same name.</>,
             <>Set a team passcode of 6 to 20 characters and type it twice. Share the team name and passcode with your teammates on WhatsApp.</>,
-            <>If two teams pick the same student at the same moment, the first to submit gets them. The other team sees who was taken, and the rest of their form stays filled in.</>,
           ]}
         />
         <p className="mt-3">
@@ -102,10 +101,9 @@ const BEFORE: Step[] = [
         <Bullets
           items={[
             <>Every team member opens the app link shown on the big screen and logs in with the {b("team name and passcode")}. Any number of phones can be logged in to one team.</>,
-            <>Enter the {b("6-character game code")} from the big screen (for example K7Q2MX). It isn&apos;t case sensitive and never uses 0, O, 1 or I. The app shows the game&apos;s name so you can confirm it.</>,
+            <>Enter the {b("6-character game code")} from the big screen. The app shows the game&apos;s name so you can confirm it.</>,
             <>A team joins once. After that, logging in takes you straight to the game. Everyone on the team sees the same screen.</>,
             <>Joining closes when Round 1 starts. Arrive late and an admin can still add you: you start with ₹200 Cr and air Reruns for any rounds you missed.</>,
-            <>5 wrong passcodes lock a team name for 10 minutes.</>,
           ]}
         />
       </>
@@ -144,7 +142,7 @@ const ROUND: Step[] = [
             ...SLOT_CODES.map((s) => [SLOT_LABEL[s], cfg[s].viewers, `₹${cfg[s].viewers} Cr`, `₹${cfg[s].cost} Cr`, `${cfg[s].cost} viewers`]),
             ["Whole night", 600, "₹600 Cr", "", ""],
           ]}
-          note="Viewer numbers divide cleanly by 2, 3, 4, 5, 6 and 12, so splits stay simple. A Rerun is free but earns ₹0."
+          note="A Rerun is free but earns ₹0."
         />
         <p className="mt-4">
           {b("Why prime time costs more.")} 8 PM and 9 PM have the biggest pies, but you need 30 or 20 viewers just to cover the show. If too many channels crowd in, someone
@@ -263,7 +261,7 @@ const ROUND: Step[] = [
           <>Each slot card shows the genres with how many viewers want each, a marketing control (₹0 to ₹40 Cr) and the slot&apos;s show cost. A separate card handles the attack.</>,
           <>The plan {b("saves automatically")} a moment after every change. Any teammate can edit, and changes appear live on everyone&apos;s phone. If two people edit at once, the last save wins.</>,
           <>A bar at the bottom shows &ldquo;Spend ₹X Cr · Cash left ₹Y Cr · Saved ✓&rdquo;. It turns red with the reason if a rule is broken: under 2 real shows, or spending more than your cash. The app never lets you spend money you don&apos;t have.</>,
-          <>The countdown at the top turns red in the last 60 seconds. It uses the server&apos;s clock, not your phone&apos;s. The host can add 1 minute, once per round.</>,
+          <>The countdown at the top turns red in the last 60 seconds.</>,
           <>Phone dies? Your last save counts, and any teammate can log in on another phone.</>,
           <>{b("No talking to other teams")} during the 8-minute decide step.</>,
         ]}
@@ -275,8 +273,7 @@ const ROUND: Step[] = [
     title: "Lock",
     body: (
       <p>
-        At 0:00 every plan freezes and costs are paid: show costs, marketing and any attack. A team that saved nothing airs Reruns everywhere. Until this moment nobody,
-        not even other teams, can see your picks.
+        At 0:00 every plan freezes and costs are paid: show costs, marketing and any attack. A team that saved nothing airs Reruns everywhere. Other teams never see your picks before the reveal.
       </p>
     ),
   },
@@ -310,8 +307,7 @@ const ROUND: Step[] = [
           ))}
         </ol>
         <p className="mt-3">
-          Your round profit = your 4 slot profits added up, minus ₹12 Cr if you bought an attack. Viewers are rounded to 1 decimal place, and never add up to more than a
-          genre&apos;s total. Each team gets a profit card for every slot, and the leaderboard updates.
+          Your round profit = your 4 slot profits added up, minus ₹12 Cr if you bought an attack. Viewers are rounded to 1 decimal place. Each team gets a profit card for every slot, and the leaderboard updates.
         </p>
       </>
     ),

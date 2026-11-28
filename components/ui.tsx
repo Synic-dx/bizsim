@@ -47,16 +47,20 @@ export function InputSpinner({ show, label = "Searching" }: { show: boolean; lab
   );
 }
 
-export function Panel({ label, right, children, className, rack }: { label?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; rack?: boolean }) {
+/**
+ * Card container. `pad` pads the body only, so a header's divider runs edge to edge
+ * and the header label lines up with the content (both use a 16px inset).
+ */
+export function Panel({ label, right, children, className, rack, pad }: { label?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; rack?: boolean; pad?: boolean }) {
   return (
-    <section className={cx("panel", rack && "rack", className)}>
+    <section className={cx("panel min-w-0", rack && "rack", className)}>
       {label || right ? (
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink-700/70 px-4 py-2.5">
+        <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink-700/70 px-4 py-2">
           <div className="label">{label}</div>
           {right}
         </header>
       ) : null}
-      {children}
+      {pad ? <div className="p-4">{children}</div> : children}
     </section>
   );
 }
@@ -93,7 +97,7 @@ export function Money({ value, sign, className }: { value: number; sign?: boolea
   return (
     <span className={cx("num whitespace-nowrap", sign && (neg ? "text-down" : value > 0 ? "text-up" : "text-ink-400"), className)}>
       {sign && value > 0 ? "+" : neg ? "−" : ""}₹{fmt(Math.abs(value))}
-      <span className="ml-0.5 text-[0.75em] opacity-70">Cr</span>
+      <span className="ml-[0.2em] font-sans text-[0.62em] font-medium tracking-normal opacity-60">Cr</span>
     </span>
   );
 }
@@ -218,15 +222,22 @@ export function Channel({ n, className }: { n: number; className?: string }) {
   );
 }
 
-export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+export function Logo({ className, href = "/", stacked }: { className?: string; href?: string; stacked?: boolean }) {
   return (
-    <Link href={href} className={cx("group inline-flex min-w-0 items-center gap-2", className)} aria-label={`${EVENT_NAME} home`}>
-      <span className="relative grid size-7 shrink-0 place-items-center rounded-[5px] border border-ink-600 bg-ink-800">
+    <Link href={href} className={cx("group flex min-w-0 max-w-full items-center gap-2.5", className)} aria-label={`${EVENT_NAME} home`}>
+      <span className="relative grid size-8 shrink-0 place-items-center rounded-[5px] border border-ink-600 bg-ink-800">
         <span className="size-2 rounded-full bg-onair shadow-[0_0_8px] shadow-onair group-hover:animate-blink" />
       </span>
-      <span className="display truncate text-[18px] tracking-tight sm:text-[22px]">
-        Business <span className="text-amber">Simulation</span> Game
+      {/* stacked on narrow screens (or when asked), one line otherwise */}
+      <span className={cx("display min-w-0 text-[19px] leading-[0.95] tracking-tight", !stacked && "sm:hidden")}>
+        <span className="block">Business <span className="text-amber">Simulation</span></span>
+        <span className="block">Game</span>
       </span>
+      {!stacked ? (
+        <span className="display hidden min-w-0 truncate text-[22px] tracking-tight sm:inline">
+          Business <span className="text-amber">Simulation</span> Game
+        </span>
+      ) : null}
     </Link>
   );
 }

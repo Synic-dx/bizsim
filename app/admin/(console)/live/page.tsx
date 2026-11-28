@@ -134,7 +134,7 @@ export default function LivePage() {
           ) : null}
         </Panel>
 
-        <Panel label="Emergency & testing" className="p-4">
+        <Panel label="Emergency & testing" pad>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
               disabled={!live.round}

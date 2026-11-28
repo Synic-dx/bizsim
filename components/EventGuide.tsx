@@ -16,11 +16,11 @@ function Box({ children, className }: { children: ReactNode; className?: string 
 function Table({ head, rows, note, align }: { head: string[]; rows: ReactNode[][]; note?: ReactNode; align?: ("l" | "r")[] }) {
   return (
     <Box>
-      <table className="w-full min-w-[30rem] text-sm">
+      <table className="w-full min-w-[34rem] text-sm">
         <thead>
           <tr className="label border-b border-ink-700">
             {head.map((h, i) => (
-              <th key={i} className={cx("px-3 py-2 font-medium", align?.[i] === "r" ? "text-right" : "text-left")}>{h}</th>
+              <th key={i} className={cx("whitespace-nowrap px-3 py-2 font-medium", align?.[i] === "r" ? "text-right" : "text-left")}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -28,7 +28,7 @@ function Table({ head, rows, note, align }: { head: string[]; rows: ReactNode[][
           {rows.map((r, i) => (
             <tr key={i} className="border-t border-ink-800">
               {r.map((c, j) => (
-                <td key={j} className={cx("px-3 py-2", align?.[j] === "r" ? "text-right" : "text-left", j === 0 && "font-sans text-ink-200")}>{c}</td>
+                <td key={j} className={cx("px-3 py-2", align?.[j] === "r" ? "whitespace-nowrap text-right" : "text-left", j === 0 && "font-sans text-ink-200")}>{c}</td>
               ))}
             </tr>
           ))}
@@ -383,24 +383,23 @@ const FAIR: [string, string][] = [
 
 function Timeline({ steps, start }: { steps: Step[]; start: number }) {
   return (
-    <ol className="relative mx-auto max-w-5xl">
-      <span className="absolute bottom-0 left-4 top-0 w-px bg-gradient-to-b from-ink-700 via-ink-600 to-ink-800 md:left-1/2" aria-hidden />
+    <ol className="relative mx-auto max-w-4xl">
+      <span className="absolute bottom-0 left-4 top-0 w-px bg-gradient-to-b from-ink-700 via-ink-600 to-ink-800 sm:left-5" aria-hidden />
       {steps.map((s, i) => {
         const n = start + i;
-        const right = n % 2 === 0;
         return (
-          <li key={s.title} className="relative mb-10 pl-12 md:mb-14 md:grid md:grid-cols-2 md:gap-14 md:pl-0">
+          <li key={s.title} className="relative mb-8 pl-12 sm:mb-10 sm:pl-16">
             <span
-              className="display absolute left-4 top-6 z-10 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-ink-600 bg-ink-900 text-lg text-amber shadow-[0_0_0_6px_var(--color-ink-950)] md:left-1/2"
+              className="display absolute left-4 top-5 z-10 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-ink-600 bg-ink-900 text-lg text-amber shadow-[0_0_0_6px_var(--color-ink-950)] sm:left-5 sm:size-10 sm:text-xl"
               aria-hidden
             >
               {n}
             </span>
-            <Reveal from={right ? "right" : "left"} className={cx(right ? "md:col-start-2" : "md:col-start-1")}>
-              <article className="panel p-5 sm:p-6">
+            <Reveal from={n % 2 === 0 ? "right" : "left"}>
+              <article className="panel p-5 sm:p-7">
                 <div className="label text-amber">{s.when}</div>
-                <h3 className="display mt-1.5 text-4xl">{s.title}</h3>
-                <div className="mt-3 text-sm leading-relaxed text-ink-300 sm:text-[15px]">{s.body}</div>
+                <h3 className="display mt-1.5 text-4xl sm:text-5xl">{s.title}</h3>
+                <div className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-300 sm:text-[15px]">{s.body}</div>
               </article>
             </Reveal>
           </li>
@@ -524,7 +523,7 @@ export function EventGuide() {
       {/* Fair play */}
       <div className="mt-24">
         <Chapter eyebrow="Fair play" title="Loopholes, closed" sub="Things that went wrong in older games, and how this one stops them." />
-        <div className="mx-auto grid max-w-5xl gap-3 md:grid-cols-2">
+        <div className="mx-auto grid max-w-4xl gap-3 md:grid-cols-2">
           {FAIR.map(([t, d], i) => (
             <Reveal key={t} from={i % 2 ? "right" : "left"} delay={(i % 2) * 60}>
               <div className="panel h-full p-4">
@@ -569,7 +568,7 @@ export function EventGuide() {
         </div>
       </Reveal>
 
-      <footer className="mx-auto mt-16 flex max-w-5xl flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-5 text-sm text-ink-500">
+      <footer className="mx-auto mt-16 flex max-w-4xl flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-5 text-sm text-ink-500">
         <span>Business Simulation Game · {PARTNERS.join(" × ")}</span>
         <span className="flex gap-4">
           <Link href="/teams" className="hover:text-ink-300">Teams</Link>

@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { db, must } from "@/lib/supabase";
-import { clearAdminSession, isAdmin, setAdminSession } from "@/lib/session";
+import { endSession, isAdmin, signInAdmin } from "@/lib/session";
 import {
   advance, computeCash, getGame, getGameTeams, getLiveGame, getRound, getRounds, getState, loadPlans, loadRatings,
   lockRound, logAdmin, makeGameCode, ratingsProblem, rulesOf, scoreAndWrite, standings, writeStartRows,
@@ -47,24 +47,14 @@ const SELECTED = "bz_admin_game";
 // ───────────────────────────── auth ─────────────────────────────
 
 export async function adminLogin(password: string): Promise<Result> {
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected) return { ok: false, error: "ADMIN_PASSWORD is not set on the server." };
-  // constant-time-ish compare
-  const a = new TextEncoder().encode(password);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  if (diff !== 0) {
-    await new Promise((r) => setTimeout(r, 600));
-    return { ok: false, error: "Wrong admin password." };
-  }
-  await setAdminSession();
+  const err = await signInAdmin(password);
+  if (err) return { ok: false, error: err };
   await logAdmin({ action: "admin_login" });
   return { ok: true, data: undefined };
 }
 
 export async function adminLogout() {
-  await clearAdminSession();
+  await endSession();
 }
 
 // ───────────────────────────── games ─────────────────────────────

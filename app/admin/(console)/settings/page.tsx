@@ -15,12 +15,12 @@ function RulesForm({ value, onChange }: { value: Rules; onChange: (r: Rules) => 
   );
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {num("start_cash", "Starting cash (₹ Cr)")}
-        {num("marketing_cap", "Marketing cap per slot")}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {num("start_cash", "Start cash ₹Cr")}
+        {num("marketing_cap", "Mkt cap / slot")}
         {num("attack_cost", "Attack cost")}
-        {num("min_real_shows", "Minimum real shows")}
-        {num("decide_seconds", "Decide timer (seconds)", `${Math.round(value.decide_seconds / 60 * 10) / 10} min`)}
+        {num("min_real_shows", "Min real shows")}
+        {num("decide_seconds", "Timer (sec)", `${Math.round(value.decide_seconds / 60 * 10) / 10} min`)}
       </div>
       <table className="w-full text-sm">
         <thead>
@@ -65,7 +65,7 @@ export default function SettingsPage() {
       <PageHead title="Settings" sub="Game rules are normally locked once Round 1 starts. Admins can still change them, with a reason." />
       <div className="grid gap-4 xl:grid-cols-2">
         {game && gameRules ? (
-          <Panel label={`This game · ${game.name}`} className="p-5">
+          <Panel label={`This game · ${game.name}`} pad>
             {locked ? <div className="mb-4"><Notice tone="warn">The game has started. Changing rules mid-game affects validation and future scoring (re-score rounds if needed). A reason is required.</Notice></div> : null}
             <RulesForm value={gameRules} onChange={setGameRules} />
             <div className="mt-4 flex gap-2">
@@ -85,13 +85,13 @@ export default function SettingsPage() {
           </Panel>
         ) : null}
         {defaults ? (
-          <Panel label="Default rules (copied into each new game)" className="p-5">
+          <Panel label="Default rules (copied into each new game)" pad>
             <RulesForm value={defaults} onChange={setDefaults} />
             <Button className="mt-4" variant="primary" onClick={() => run(saveDefaultRules(defaults), "Defaults saved")}>Save defaults</Button>
           </Panel>
         ) : null}
       </div>
-      <Panel label="Environment" className="mt-4 p-5 text-sm text-ink-300">
+      <Panel label="Environment" className="mt-4 text-sm text-ink-300" pad>
         The admin password is the <code className="num text-amber">ADMIN_PASSWORD</code> server environment variable. Change it in Vercel → Settings → Environment Variables, then redeploy.
         The big screen key is per game; regenerate it on the Games page.
       </Panel>

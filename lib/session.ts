@@ -1,64 +1,51 @@
 import "server-only";
-import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { AuthError } from "next-auth";
+import { auth, signIn, signOut } from "@/auth";
 
-const TEAM_COOKIE = "bz_team";
-const ADMIN_COOKIE = "bz_admin";
-
-function secret() {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error("SESSION_SECRET must be set (32+ characters)");
-  return new TextEncoder().encode(s);
-}
-
-async function sign(payload: Record<string, unknown>, hours: number) {
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${hours}h`)
-    .sign(secret());
-}
-
-async function verify(token: string | undefined) {
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, secret());
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-const cookieOpts = (hours: number) => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-  maxAge: hours * 3600,
-});
-
-export async function setTeamSession(teamId: string) {
-  (await cookies()).set(TEAM_COOKIE, await sign({ tid: teamId }, 24), cookieOpts(24));
-}
+/**
+ * Session helpers on top of Auth.js (NextAuth v5).
+ * One signed JWT session per browser: either a team or an admin.
+ */
 
 export async function getTeamId(): Promise<string | null> {
-  const p = await verify((await cookies()).get(TEAM_COOKIE)?.value);
-  return typeof p?.tid === "string" ? p.tid : null;
-}
-
-export async function clearTeamSession() {
-  (await cookies()).delete(TEAM_COOKIE);
-}
-
-export async function setAdminSession() {
-  (await cookies()).set(ADMIN_COOKIE, await sign({ admin: true }, 8), cookieOpts(8));
+  const s = await auth();
+  return s?.user?.role === "team" && s.user.teamId ? s.user.teamId : null;
 }
 
 export async function isAdmin(): Promise<boolean> {
-  const p = await verify((await cookies()).get(ADMIN_COOKIE)?.value);
-  return p?.admin === true;
+  const s = await auth();
+  return s?.user?.role === "admin" && (s.user.adminUntil ?? 0) > Date.now();
 }
 
-export async function clearAdminSession() {
-  (await cookies()).delete(ADMIN_COOKIE);
+/** Sign a team in. Returns an error message, or null on success. */
+export async function signInTeam(name: string, passcode: string): Promise<string | null> {
+  try {
+    await signIn("team", { name, passcode, redirect: false });
+    return null;
+  } catch (e) {
+    return authMessage(e);
+  }
+}
+
+/** Sign an admin in. Returns an error message, or null on success. */
+export async function signInAdmin(password: string): Promise<string | null> {
+  try {
+    await signIn("admin", { password, redirect: false });
+    return null;
+  } catch (e) {
+    return authMessage(e);
+  }
+}
+
+export async function endSession() {
+  await signOut({ redirect: false });
+}
+
+function authMessage(e: unknown): string {
+  if (e instanceof AuthError) {
+    const code = (e as AuthError & { code?: string }).code;
+    if (code && code !== "credentials") return code;
+    return "Login failed.";
+  }
+  throw e;
 }

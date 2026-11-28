@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
-import { GENRES, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
+import { GENRES, PHASE_LABEL, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
 import { AttackLog, Leaderboard, Podium, RatingsGrid, RevealSlotBoard } from "@/components/game";
 import { Channel, Chyron, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
@@ -36,8 +36,8 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
           <span className="label hidden truncate text-base sm:inline">{view.game.name}</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="label text-lg">{rn === 0 ? "Practice round" : rn ? `Round ${rn} of 6` : "Lobby"}</span>
-          <OnAir live={phase === "deciding"} label={phase === "deciding" ? "Deciding" : phase} className="text-sm" />
+          {rn !== null ? <span className="label text-base">{rn === 0 ? "Practice round" : `Round ${rn} of 6`}</span> : null}
+          <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase]} className="text-sm" />
         </div>
       </header>
 
@@ -145,7 +145,7 @@ function Standby({ text }: { text: string }) {
 
 function Lobby({ view, host }: { view: PublicView; host: string }) {
   return (
-    <div className="grid flex-1 gap-[4vw] lg:grid-cols-[1.25fr_1fr]">
+    <div className="grid flex-1 items-center gap-[4vw] lg:grid-cols-[1.25fr_1fr]">
       <div className="flex flex-col justify-center">
         <div className="label text-xl">Go to</div>
         <div className="display mt-1 break-all text-[clamp(2rem,5vw,6rem)] text-paper">{host || "…"}</div>
@@ -159,7 +159,7 @@ function Lobby({ view, host }: { view: PublicView; host: string }) {
         </div>
         <ColorBars className="mt-10 h-4 w-full max-w-[70vh] rounded-sm" />
       </div>
-      <div className="flex flex-col">
+      <div className="flex max-h-[70vh] flex-col overflow-hidden">
         <div className="label mb-3 text-lg">{view.teams.length} channels tuned in</div>
         <ul className="grid gap-2 sm:grid-cols-2">
           {view.teams.map((t) => (

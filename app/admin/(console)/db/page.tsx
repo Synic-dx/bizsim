@@ -96,7 +96,7 @@ export default function DbPage() {
             </div>
           </Panel>
 
-          <Panel label="SQL console" className="p-4">
+          <Panel label="SQL console" pad>
             <textarea className="field num min-h-32 text-xs" value={sql} onChange={(e) => setSql(e.target.value)} spellCheck={false} />
             <div className="mt-2 flex items-center gap-2">
               <Button

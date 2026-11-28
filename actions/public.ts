@@ -1,7 +1,7 @@
 "use server";
 
 import { db, must } from "@/lib/supabase";
-import { clearTeamSession, getTeamId, setTeamSession } from "@/lib/session";
+import { endSession, getTeamId, signInTeam } from "@/lib/session";
 import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, writeStartRows } from "@/lib/game";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -37,11 +37,13 @@ export async function registerTeam(input: { name: string; passcode: string; crea
     });
     if (error) return { ok: false, error: error.message };
     const teamId = data as string;
-    await setTeamSession(teamId);
     const team = must(await db().from("teams").select("name").eq("id", teamId).single()) as { name: string };
     const members = (must(
       await db().from("team_members").select("students(id, name, roll_no, batch)").eq("team_id", teamId),
     ) ?? []) as unknown as { students: StudentHit }[];
+    // log the new team straight in through Auth.js
+    const loginErr = await signInTeam(team.name, input.passcode);
+    if (loginErr) return { ok: false, error: `Team registered, but logging in failed: ${loginErr}` };
     return { ok: true, data: { teamId, name: team.name, members: members.map((m) => ({ ...m.students, team_name: team.name })) } };
   } catch (e) {
     return fail(e);
@@ -50,14 +52,12 @@ export async function registerTeam(input: { name: string; passcode: string; crea
 
 export async function login(name: string, passcode: string): Promise<Result<{ next: "/play" | "/join" }>> {
   try {
-    const { data, error } = await db().rpc("login_team", { p_name: name, p_passcode: passcode });
-    if (error) return { ok: false, error: error.message };
-    const res = data as { ok: boolean; team_id?: string; error?: string };
-    if (!res.ok || !res.team_id) return { ok: false, error: res.error ?? "Login failed." };
-    await setTeamSession(res.team_id);
+    const err = await signInTeam(name, passcode);
+    if (err) return { ok: false, error: err };
+    const { data: team } = await db().from("teams").select("id").eq("name_key", name.trim().replace(/\s+/g, " ").toLowerCase()).maybeSingle();
     const live = await getLiveGame();
-    if (live) {
-      const { data: gt } = await db().from("game_teams").select("team_id").eq("game_id", live.id).eq("team_id", res.team_id).maybeSingle();
+    if (live && team) {
+      const { data: gt } = await db().from("game_teams").select("team_id").eq("game_id", live.id).eq("team_id", team.id).maybeSingle();
       if (gt) return { ok: true, data: { next: "/play" } };
     }
     return { ok: true, data: { next: "/join" } };
@@ -67,7 +67,7 @@ export async function login(name: string, passcode: string): Promise<Result<{ ne
 }
 
 export async function logout() {
-  await clearTeamSession();
+  await endSession();
 }
 
 export async function searchTeamNames(q: string): Promise<string[]> {

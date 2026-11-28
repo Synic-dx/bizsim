@@ -82,11 +82,11 @@ export function RevealSlotBoard({ slot, size = "md", highlightTeam }: { slot: Re
             style={{ animationDelay: `${gi * 90}ms` }}
           >
             <div className="h-1" style={{ background: GENRES[g.genre].color }} />
-            <div className="flex items-baseline justify-between px-3 pt-2.5">
-              <span className={cx("truncate font-semibold", xl ? "text-lg lg:text-2xl" : "text-base")}>{GENRES[g.genre].name}</span>
-              <span className={cx("num text-ink-400", xl ? "text-lg" : "text-xs")}>
-                {g.pct}% · {fmt(g.want)}
-              </span>
+            <div className={cx("px-3 pt-2.5", xl ? "block" : "flex items-baseline justify-between gap-2")}>
+              <div className={cx("font-semibold leading-tight", xl ? "text-lg lg:text-2xl" : "truncate text-base")}>{GENRES[g.genre].name}</div>
+              <div className={cx("num shrink-0 text-ink-400", xl ? "mt-0.5 text-sm lg:text-base" : "text-xs")}>
+                {g.pct}% · {fmt(g.want)} want
+              </div>
             </div>
             <div className="space-y-2 p-3">
               {g.switchedOff ? (
@@ -180,7 +180,7 @@ export function Podium({ rows }: { rows: StandingRow[] }) {
     r ? (
       <div className="flex flex-col items-center gap-3" style={{ animation: `rise .7s ${delay}ms both` }}>
         <div className="text-center">
-          <div className="display max-w-28 truncate text-2xl sm:max-w-40 sm:text-4xl lg:max-w-64 lg:text-6xl">{r.name}</div>
+          <div className="display max-w-28 truncate text-2xl sm:max-w-48 sm:text-4xl lg:max-w-80 lg:text-6xl">{r.name}</div>
           <div className="mt-1 text-base sm:text-2xl lg:text-4xl"><Money value={r.cash} /></div>
         </div>
         <div className={cx("flex w-24 items-start justify-center rounded-t-md border border-b-0 border-ink-600 pt-4 sm:w-40 lg:w-64", h, place === 1 ? "bg-gradient-to-b from-amber/30 to-ink-850" : "bg-gradient-to-b from-ink-700 to-ink-850")}>

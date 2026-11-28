@@ -4,7 +4,7 @@ Analytica × Appl-i × 180DC × Econom-i
 
 Web app for **Final Round**: teams run a TV channel for 6 nights, pick shows, spend on marketing, and attack rivals. Most cash after Round 6 wins.
 
-Next.js 15 (App Router) · Tailwind v4 · Supabase Postgres + Realtime · `jose` cookies · Vitest.
+Next.js 15 (App Router) · Tailwind v4 · Supabase Postgres + Realtime · Auth.js (NextAuth v5) · Vitest.
 
 ## Setup
 
@@ -36,6 +36,8 @@ Next.js 15 (App Router) · Tailwind v4 · Supabase Postgres + Realtime · `jose`
 | `/admin` | Admin console: overview, live control, games, game data, teams, students, results and money, settings, audit log, raw database and SQL |
 
 ## How it works
+
+- **Auth is Auth.js (NextAuth v5)** with two credentials providers in `auth.ts`: `team` (team name + passcode, checked by the `login_team` database function, which also does the 5-strike lockout) and `admin` (the `ADMIN_PASSWORD` env var). Sessions are signed JWT cookies: teams 24 h, admins 8 h. One session per browser.
 
 - **All writes go through server actions.** They use the service role key. The browser only holds a read-only Realtime subscription to `game_state`. Polling takes over if Realtime drops.
 - **Cash is never stored.** It is always the sum of `ledger` rows. Revenue only counts once a round is published. Practice money is wiped when Round 1 starts.

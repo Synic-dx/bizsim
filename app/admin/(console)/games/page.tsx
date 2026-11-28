@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrigin } from "@/components/useOrigin";
 import { useState } from "react";
 import { createGame, deleteGame, regenerateCode, regenerateScreenKey, renameGame, resetGame, selectGame, setGameStatus } from "@/actions/admin";
 import { askReason, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
@@ -8,7 +9,7 @@ import { Button, Empty, Field, Panel, cx } from "@/components/ui";
 export default function GamesPage() {
   const { games, run, reload } = useAdmin();
   const [name, setName] = useState("");
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useOrigin();
 
   const act = async (p: ReturnType<typeof setGameStatus>, ok: string) => {
     await run(p, ok);
@@ -19,7 +20,7 @@ export default function GamesPage() {
     <div>
       <PageHead title="Games" sub="Only one game can be open or running at a time. Each game has its own code, ratings, cash and results." />
 
-      <Panel label="Create a game" className="mb-6 p-4">
+      <Panel label="Create a game" className="mb-6" pad>
         <form
           className="flex flex-wrap items-end gap-3"
           onSubmit={async (e) => {

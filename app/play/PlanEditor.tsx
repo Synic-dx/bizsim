@@ -169,7 +169,7 @@ function SlotCard(props: {
         <h3 className="display text-4xl">{SLOT_LABEL[slot]}</h3>
         <span className="label">{viewers} viewers · show ₹{cost} Cr</span>
       </header>
-      <div className="grid grid-cols-2 gap-1.5 px-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 px-3 sm:grid-cols-3">
         {GENRE_CODES.map((g) => {
           const on = genre === g;
           const pct = pcts?.[g] ?? 0;
@@ -198,7 +198,7 @@ function SlotCard(props: {
           aria-pressed={genre === null}
           onClick={() => props.onGenre(null)}
           className={cx(
-            "col-span-2 flex min-h-[44px] items-center justify-between rounded-md border border-dashed px-2.5 text-sm transition-colors sm:col-span-4",
+            "col-span-2 flex min-h-[44px] items-center justify-between rounded-md border border-dashed px-2.5 text-sm transition-colors sm:col-span-3",
             genre === null ? "border-paper bg-ink-700 text-paper" : "border-ink-600 text-ink-400 hover:border-ink-500",
           )}
         >

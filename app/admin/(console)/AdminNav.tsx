@@ -47,10 +47,10 @@ export default function AdminNav() {
       ))}
       </div>
     </div>
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-ink-700/80 bg-ink-900/60 px-3 py-4 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-ink-700/80 bg-ink-900/60 px-3 py-5 md:flex">
       <div className="px-2">
-        <Logo href="/admin" />
-        <div className="label mt-1 text-onair">Control room</div>
+        <Logo href="/admin" stacked />
+        <div className="label mt-2.5 pl-[42px] text-onair">Control room</div>
       </div>
 
       <div className="mt-5 px-1">
@@ -98,7 +98,7 @@ export default function AdminNav() {
       </nav>
 
       <button
-        className="key key-ghost mt-3 justify-start text-sm"
+        className="key key-ghost mt-3 w-full justify-start px-3 text-sm"
         onClick={async () => {
           await adminLogout();
           router.push("/admin/login");

@@ -167,7 +167,9 @@ function TopBar({ name, channel, cash, practice, phase }: { name: string; channe
           <span className="truncate font-semibold">{name}</span>
         </div>
         <div className="flex items-center gap-3">
-          <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase as keyof typeof PHASE_LABEL] ?? phase} className="hidden sm:inline-flex" />
+          <span className="hidden sm:block">
+            <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase as keyof typeof PHASE_LABEL] ?? phase} />
+          </span>
           <div className="text-right">
             <div className="label leading-none">{practice ? "Practice cash" : "Cash"}</div>
             <div className="text-lg font-semibold leading-tight text-amber">
@@ -212,7 +214,7 @@ function Lobby({ s }: { s: MyState }) {
           <div className="bg-ink-900 p-4">
             <div className="label">Your team</div>
             <ul className="mt-2 space-y-1 text-sm">
-              {s.team.members.map((m) => <li key={m.roll_no}>{m.name}</li>)}
+              {s.team.members.length ? s.team.members.map((m) => <li key={m.roll_no}>{m.name}</li>) : <li className="text-ink-500">Added by the organisers</li>}
             </ul>
           </div>
           <div className="bg-ink-900 p-4">
@@ -271,34 +273,40 @@ function ProfitCard({ r, cash }: { r: MyResults; cash: number }) {
         <div className="mt-1 text-sm text-ink-300">New cash <Money value={cash} className="font-semibold text-amber" /></div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[30rem] text-sm">
+        <table className="w-full text-sm">
           <thead>
             <tr className="label border-y border-ink-700/70">
               <th className="px-4 py-2 text-left font-medium">Slot</th>
               <th className="px-2 py-2 text-left font-medium">Show</th>
               <th className="px-2 py-2 text-right font-medium">Viewers</th>
-              <th className="px-2 py-2 text-right font-medium">Cost</th>
-              <th className="px-2 py-2 text-right font-medium">Mkt</th>
+              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Cost</th>
+              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Mkt</th>
               <th className="px-4 py-2 text-right font-medium">Profit</th>
             </tr>
           </thead>
           <tbody className="num">
             {r.rows.map((row, i) => (
               <tr key={row.slot} className="animate-rise border-b border-ink-700/50" style={{ animationDelay: `${i * 80}ms` }}>
-                <td className="display px-4 py-2.5 text-lg">{SLOT_LABEL[row.slot]}</td>
+                <td className="display whitespace-nowrap px-4 py-2.5 align-top text-lg">{SLOT_LABEL[row.slot]}</td>
                 <td className="px-2 py-2.5 font-sans">
                   <GenreTag genre={row.genre} />
+                  {row.genre ? (
+                    <div className="num mt-0.5 text-[11px] text-ink-400 sm:hidden">
+                      show −{fmt(row.show_cost)}{row.marketing ? ` · mkt −${fmt(row.marketing)}` : ""}
+                    </div>
+                  ) : null}
                   {row.attacked ? <div className="mt-0.5 text-[11px] text-onair">Attacked by {row.attackedBy.join(", ")} · from {fmt(row.before)}</div> : null}
                 </td>
                 <td className="px-2 py-2.5 text-right">{fmt(row.viewers)}</td>
-                <td className="px-2 py-2.5 text-right text-ink-400">{row.show_cost ? `−${fmt(row.show_cost)}` : "0"}</td>
-                <td className="px-2 py-2.5 text-right text-ink-400">{row.marketing ? `−${fmt(row.marketing)}` : "0"}</td>
+                <td className="hidden px-2 py-2.5 text-right text-ink-400 sm:table-cell">{row.show_cost ? `−${fmt(row.show_cost)}` : "0"}</td>
+                <td className="hidden px-2 py-2.5 text-right text-ink-400 sm:table-cell">{row.marketing ? `−${fmt(row.marketing)}` : "0"}</td>
                 <td className="px-4 py-2.5 text-right"><Money value={row.profit} sign /></td>
               </tr>
             ))}
             {r.attackCost ? (
               <tr className="border-b border-ink-700/50">
-                <td className="px-4 py-2.5 font-sans text-onair" colSpan={5}>Your attack ad</td>
+                <td className="px-4 py-2.5 font-sans text-onair" colSpan={3}>Your attack ad</td>
+                <td className="hidden sm:table-cell" colSpan={2} />
                 <td className="px-4 py-2.5 text-right"><Money value={-r.attackCost} sign /></td>
               </tr>
             ) : null}

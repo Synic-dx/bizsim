@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrigin } from "@/components/useOrigin";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getAppSettings, getLiveControl, setRegistration } from "@/actions/admin";
@@ -17,7 +18,7 @@ export default function Overview() {
   const { data } = useLive(async () => (game ? await getLiveControl(game.id) : null), { gameId: game?.id, slowMs: 5000 });
   const live = data?.ok ? data.data : null;
   const online = live?.view.teams.filter((t) => t.online).length ?? 0;
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useOrigin();
 
   return (
     <div>
@@ -30,7 +31,7 @@ export default function Overview() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Panel label="Registration" className="p-5">
+        <Panel label="Registration" pad>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-lg font-semibold">
@@ -52,13 +53,13 @@ export default function Overview() {
         </Panel>
 
         {game ? (
-          <Panel label="Selected game" className="p-5">
+          <Panel label="Selected game" pad>
             <div className="flex items-center justify-between">
               <div className="display text-3xl">{game.name}</div>
               <StatusPill status={game.status} />
             </div>
             <div className="mt-3 space-y-1.5 text-sm">
-              <Row k="Code" v={<span className="num tracking-[0.3em] text-amber">{game.code}</span>} />
+              <Row k="Code" v={<span className="num font-semibold tracking-[0.15em] text-amber">{game.code}</span>} />
               <Row k="Big screen" v={<a className="text-amber underline" target="_blank" href={`/screen/${game.code}?key=${game.screen_key}`}>{`${origin}/screen/${game.code}?key=…`}</a>} />
               <Row k="Team app" v={<a className="text-amber underline" target="_blank" href="/login">{origin}/login</a>} />
             </div>
@@ -74,9 +75,9 @@ export default function Overview() {
 
       {live ? (
         <Panel label="Teams in this game" className="mt-6">
-          <div className="grid gap-px bg-ink-700/50 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid overflow-hidden rounded-b-[10px] sm:grid-cols-2 lg:grid-cols-4">
             {live.teams.map((t) => (
-              <div key={t.id} className="flex items-center gap-2 bg-ink-900 px-4 py-3 text-sm">
+              <div key={t.id} className="-mb-px -mr-px flex items-center gap-2 border-b border-r border-ink-700/50 px-4 py-3 text-sm">
                 <Led on={!!live.view.teams.find((x) => x.id === t.id)?.online} />
                 <span className={cx("flex-1 truncate", !t.is_active && "text-ink-500 line-through")}>{t.name}</span>
                 <span className="num text-ink-400">₹{t.cash}</span>
@@ -86,7 +87,7 @@ export default function Overview() {
         </Panel>
       ) : null}
 
-      <Panel label="Event-day checklist" className="mt-6 p-5">
+      <Panel label="Event-day checklist" className="mt-6" pad>
         <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-300">
           <li>Registration closed and the team list checked.</li>
           <li>Dry run game finished; the real game created and opened. Its code is on the big screen.</li>
@@ -115,8 +116,8 @@ function Stat({ label, value, led }: { label: string; value: string; led?: boole
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-ink-400">{k}</span>
-      <span className="truncate">{v}</span>
+      <span className="shrink-0 whitespace-nowrap text-ink-400">{k}</span>
+      <span className="min-w-0 truncate">{v}</span>
     </div>
   );
 }

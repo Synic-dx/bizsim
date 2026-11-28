@@ -88,7 +88,7 @@ export default function GameDataPage() {
       {cur?.shown ? <div className="mb-4"><Notice tone="warn">These ratings have already been shown to teams. You can still edit (admin power), but you&apos;ll be asked for a reason, and you should re-run scoring if the round was already locked.</Notice></div> : null}
 
       <div className="grid gap-4 2xl:grid-cols-[1fr_1fr]">
-        <Panel label="Edit" className="p-4">
+        <Panel label="Edit" pad>
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
             <Field label="Headline"><input className="field" value={headline} onChange={(e) => { setHeadline(e.target.value); setDirty(true); }} placeholder="Cricket World Cup final" /></Field>
             <Field label="Spiking genre">
@@ -164,7 +164,7 @@ export default function GameDataPage() {
           </div>
         </Panel>
 
-        <Panel label="Preview: exactly what teams see" className="p-4">
+        <Panel label="Preview: exactly what teams see" pad>
           <div className="display mb-3 text-3xl">{headline || "—"}</div>
           <RatingsGrid ratings={grid} rules={rulesOf(game)} spike={spike} />
         </Panel>

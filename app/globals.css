@@ -68,6 +68,7 @@
 }
 
 html {
+  scroll-behavior: smooth;
   background: var(--color-ink-950);
   -webkit-tap-highlight-color: transparent;
 }

@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode 
 import Link from "next/link";
 import { EVENT_NAME, GENRES, type GenreCode } from "@/lib/constants";
 
-export function cx(...c: (string | false | null | undefined)[]) {
-  return c.filter(Boolean).join(" ");
-}
+import { cx } from "@/lib/cx";
+export { cx };
 
 // ───────────────────────────── buttons & panels ─────────────────────────────
 

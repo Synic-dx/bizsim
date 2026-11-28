@@ -12,8 +12,9 @@ Next.js 15 (App Router) · Tailwind v4 · Supabase Postgres + Realtime · `jose`
    - `supabase/migrations/001_schema.sql`
    - `supabase/migrations/002_functions.sql`
    - `supabase/migrations/003_seed.sql`
+   - `supabase/migrations/004_student_email.sql`
    - (optional, test only) `supabase/demo_students.sql`
-2. **Students**: import the real list into `students` (columns `roll_no,name,batch`). Use Supabase Table Editor → Import CSV, or Admin → Students → Import CSV.
+2. **Students**: import the real list into `students` (columns `roll_no,name,batch,email`). Use Supabase Table Editor → Import CSV, or Admin → Students → Import CSV.
 3. **Env**: copy `.env.example` to `.env.local` and fill it in. Set the same variables in Vercel.
 4. `npm install` then `npm run dev`.
 

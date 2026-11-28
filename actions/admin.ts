@@ -256,10 +256,10 @@ export async function saveDefaultRules(rules: Rules) {
 
 export async function listStudents(q = "", batch?: number) {
   return act(async () => {
-    let query = db().from("students").select("id, roll_no, name, batch, created_at, team_members(teams(name))").order("roll_no").limit(500);
-    if (q.trim()) query = query.or(`name.ilike.%${q.trim().replace(/[%,()]/g, "")}%,roll_no.ilike.${q.trim().replace(/[%,()]/g, "")}%`);
+    let query = db().from("students").select("id, roll_no, name, email, batch, created_at, team_members(teams(name))").order("roll_no").limit(500);
+    if (q.trim()) { const t = q.trim().replace(/[%,()]/g, ""); query = query.or(`name.ilike.%${t}%,roll_no.ilike.${t}%,email.ilike.%${t}%`); }
     if (batch) query = query.eq("batch", batch);
-    const rows = (must(await query) ?? []) as unknown as { id: string; roll_no: string; name: string; batch: number; team_members: { teams: { name: string } }[] }[];
+    const rows = (must(await query) ?? []) as unknown as { id: string; roll_no: string; name: string; email: string | null; batch: number; team_members: { teams: { name: string } }[] }[];
     const all = (must(await db().from("students").select("batch, team_members(team_id)")) ?? []) as unknown as { batch: number; team_members: unknown[] }[];
     const perBatch: Record<number, { total: number; registered: number }> = {};
     for (const s of all) {
@@ -267,13 +267,13 @@ export async function listStudents(q = "", batch?: number) {
       perBatch[s.batch].total++;
       if (s.team_members?.length) perBatch[s.batch].registered++;
     }
-    return { rows: rows.map((r) => ({ id: r.id, roll_no: r.roll_no, name: r.name, batch: r.batch, team: r.team_members?.[0]?.teams?.name ?? null })), perBatch, total: all.length };
+    return { rows: rows.map((r) => ({ id: r.id, roll_no: r.roll_no, name: r.name, email: r.email, batch: r.batch, team: r.team_members?.[0]?.teams?.name ?? null })), perBatch, total: all.length };
   });
 }
 
-export async function upsertStudent(s: { id?: string; roll_no: string; name: string; batch: number }) {
+export async function upsertStudent(s: { id?: string; roll_no: string; name: string; email?: string | null; batch: number }) {
   return act(async () => {
-    const row = { roll_no: s.roll_no.trim().toUpperCase(), name: s.name.trim(), batch: Number(s.batch) };
+    const row = { roll_no: s.roll_no.trim().toUpperCase(), name: s.name.trim(), email: s.email?.trim().toLowerCase() || null, batch: Number(s.batch) };
     if (!row.roll_no || !row.name) throw new Error("Roll number and name are required.");
     if (s.id) {
       const before = (await db().from("students").select("*").eq("id", s.id).single()).data;
@@ -295,18 +295,18 @@ export async function deleteStudent(id: string, reason: string) {
   });
 }
 
-/** Paste CSV (roll_no,name,batch). No CSV library: the format is simple. */
+/** Paste CSV (roll_no,name,batch[,email]). No CSV library: the format is simple. */
 export async function importStudentsCsv(csv: string) {
   return act(async () => {
     const lines = csv.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const rows: { roll_no: string; name: string; batch: number }[] = [];
+    const rows: { roll_no: string; name: string; batch: number; email?: string }[] = [];
     const errors: string[] = [];
     for (const [i, line] of lines.entries()) {
       const cells = line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim()) ?? [];
       if (i === 0 && /roll/i.test(cells[0] ?? "")) continue; // header
-      const [roll_no, name, batch] = cells;
+      const [roll_no, name, batch, email] = cells;
       if (!roll_no || !name || !Number(batch)) { errors.push(`Line ${i + 1}: "${line}"`); continue; }
-      rows.push({ roll_no: roll_no.toUpperCase(), name, batch: Number(batch) });
+      rows.push({ roll_no: roll_no.toUpperCase(), name, batch: Number(batch), ...(email ? { email: email.toLowerCase() } : {}) });
     }
     if (rows.length) must(await db().from("students").upsert(rows, { onConflict: "roll_no" }));
     await logAdmin({ action: "import_students", after: { count: rows.length, errors: errors.length } });

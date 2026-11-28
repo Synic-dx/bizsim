@@ -65,18 +65,19 @@ export default function StudentsAdmin() {
 
       <Panel>
         <div className="flex flex-wrap gap-3 border-b border-ink-700/70 p-3">
-          <input className="field min-h-10 min-w-0 flex-1 sm:max-w-sm" placeholder="Search name or roll number" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field min-h-10 min-w-0 flex-1 sm:max-w-sm" placeholder="Search name, roll number or email" value={q} onChange={(e) => setQ(e.target.value)} />
           <select className="field min-h-10 w-40" value={batch} onChange={(e) => setBatch(e.target.value ? Number(e.target.value) : "")}>
             <option value="">All batches</option>
             {[2024, 2025, 2026].map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </div>
         <div className="max-h-[65vh] overflow-auto">
-          <table className="w-full min-w-[36rem] text-sm">
+          <table className="w-full min-w-[48rem] text-sm">
             <thead className="sticky top-0 bg-ink-850">
               <tr className="label">
                 <th className="px-4 py-2 text-left font-medium">Roll no</th>
                 <th className="px-4 py-2 text-left font-medium">Name</th>
+                <th className="px-4 py-2 text-left font-medium">Email</th>
                 <th className="px-4 py-2 text-left font-medium">Batch</th>
                 <th className="px-4 py-2 text-left font-medium">Team</th>
                 <th className="px-4 py-2" />
@@ -87,6 +88,7 @@ export default function StudentsAdmin() {
                 <tr key={s.id} className="border-t border-ink-700/50 hover:bg-ink-800/50">
                   <td className="num px-4 py-2">{s.roll_no}</td>
                   <td className="px-4 py-2">{s.name}</td>
+                  <td className="px-4 py-2 text-xs text-ink-300">{s.email ?? <span className="text-ink-600">—</span>}</td>
                   <td className="num px-4 py-2 text-ink-300">{s.batch}</td>
                   <td className="px-4 py-2 text-ink-300">{s.team ?? <span className="text-ink-600">—</span>}</td>
                   <td className="px-4 py-2 text-right">
@@ -106,11 +108,12 @@ export default function StudentsAdmin() {
           <div className="space-y-3">
             <Field label="Roll number"><input className="field" value={edit.roll_no ?? ""} onChange={(e) => setEdit({ ...edit, roll_no: e.target.value })} /></Field>
             <Field label="Name"><input className="field" value={edit.name ?? ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
+            <Field label="Email"><input className="field" type="email" value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
             <Field label="Batch"><input className="field" type="number" value={edit.batch ?? 2025} onChange={(e) => setEdit({ ...edit, batch: Number(e.target.value) })} /></Field>
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button>
-            <Button variant="primary" onClick={async () => { const ok = await run(upsertStudent({ id: edit.id, roll_no: edit.roll_no ?? "", name: edit.name ?? "", batch: edit.batch ?? 2025 }), "Saved"); if (ok !== undefined) { setEdit(null); load(); } }}>Save</Button>
+            <Button variant="primary" onClick={async () => { const ok = await run(upsertStudent({ id: edit.id, roll_no: edit.roll_no ?? "", name: edit.name ?? "", email: edit.email ?? null, batch: edit.batch ?? 2025 }), "Saved"); if (ok !== undefined) { setEdit(null); load(); } }}>Save</Button>
           </div>
         </Modal>
       ) : null}
@@ -127,7 +130,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
   return (
     <Modal open onClose={onClose} title="Import students" wide>
       <p className="text-sm text-ink-300">
-        Paste CSV with columns <code className="num text-amber">roll_no,name,batch</code> (a header row is fine). Existing roll numbers are updated. You can also use
+        Paste CSV with columns <code className="num text-amber">roll_no,name,batch,email</code> (email optional, header row fine). Existing roll numbers are updated. You can also use
         Supabase&apos;s Table Editor → Import data from CSV on the <code className="num">students</code> table.
       </p>
       <textarea className="field num mt-3 min-h-64 text-xs" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"roll_no,name,batch\n2025IPM001,Aarav Mehta,2025"} />

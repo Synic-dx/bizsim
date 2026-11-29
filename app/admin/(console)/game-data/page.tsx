@@ -5,7 +5,7 @@ import { copyRatings, getGameData, loadSampleNights, saveRoundData } from "@/act
 import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
 import { RatingsGrid } from "@/components/game";
 import { Button, Field, Notice, Panel, cx } from "@/components/ui";
-import { GENRES, GENRE_CODES, SLOT_CODES, SLOT_LABEL, emptyRatings, type GenreCode, type Ratings } from "@/lib/constants";
+import { GENRES, GENRE_CODES, ROUND_NOS, SLOT_CODES, SLOT_LABEL, emptyRatings, type GenreCode, type Ratings } from "@/lib/constants";
 import { rulesOf } from "@/lib/rules-client";
 
 type RoundData = { round_no: number; headline: string; spike: GenreCode | null; ratings: Ratings | null; shown: boolean; locked: boolean; published: boolean };
@@ -45,7 +45,7 @@ export default function GameDataPage() {
     <div>
       <PageHead
         title="Game data"
-        sub="Headline and ratings for Rounds 0 (practice) to 6. Every slot must add up to exactly 100%. New games come with the default nights filled in."
+        sub="Headline and ratings for the practice round and Rounds 1 to 14. Every slot must add up to exactly 100%. New games come with the default nights filled in."
         right={
           <>
             <Button onClick={async () => { if (confirm("Reset every round that hasn't been shown to the default nights?")) { await run(loadSampleNights(game.id), "Default nights loaded"); load(); } }}>Reset to default nights</Button>
@@ -69,7 +69,7 @@ export default function GameDataPage() {
       />
 
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {(rounds ?? Array.from({ length: 7 }, (_, i) => ({ round_no: i }) as RoundData)).map((r, i) => {
+        {(rounds ?? ROUND_NOS.map((i) => ({ round_no: i }) as RoundData)).map((r, i) => {
           const ok = r.ratings && SLOT_CODES.every((s) => GENRE_CODES.reduce((a, g) => a + r.ratings![s][g], 0) === 100);
           return (
             <button

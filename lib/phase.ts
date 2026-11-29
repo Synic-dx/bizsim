@@ -1,4 +1,4 @@
-import type { Phase } from "./constants";
+import { HALFTIME_AFTER, TOTAL_ROUNDS, type Phase } from "./constants";
 
 export interface StateLike {
   phase: Phase;
@@ -43,11 +43,11 @@ export function nextStep(s: StateLike, status: string): NextStep {
         : { label: "Publish results", action: "publish" };
     case "results":
       if (r === 0) return { label: "Start round 1", action: "start_round", nextRound: 1 };
-      if (r === 3) return { label: "Half-time", action: "halftime" };
-      if (r === 6) return { label: "Finish game", action: "finish" };
+      if (r === HALFTIME_AFTER) return { label: "Half-time", action: "halftime" };
+      if (r === TOTAL_ROUNDS) return { label: "Finish game", action: "finish" };
       return { label: `Start round ${(r ?? 0) + 1}`, action: "start_round", nextRound: (r ?? 0) + 1 };
     case "halftime":
-      return { label: "Start round 4", action: "start_round", nextRound: 4 };
+      return { label: `Start round ${HALFTIME_AFTER + 1}`, action: "start_round", nextRound: HALFTIME_AFTER + 1 };
     case "finished":
       return { label: "Game over", action: "none" };
   }

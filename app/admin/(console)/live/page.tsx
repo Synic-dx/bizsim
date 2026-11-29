@@ -9,7 +9,7 @@ import { askReason, Modal, NeedGame, PageHead, StatusPill, useAdmin } from "@/co
 import { Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
 import { Button, Channel, Clock, Field, GenreTag, Led, Money, OnAir, Panel, cx, useCountdown } from "@/components/ui";
 import { useLive } from "@/components/useLive";
-import { GENRES, GENRE_CODES, PHASE_LABEL, SLOT_CODES, SLOT_LABEL, type GenreCode, type Phase, type SlotCode } from "@/lib/constants";
+import { GENRES, GENRE_CODES, PHASE_LABEL, ROUND_NOS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS, roundName, type GenreCode, type Phase, type SlotCode } from "@/lib/constants";
 import { nextStep } from "@/lib/phase";
 import type { PlanDraft } from "@/lib/rules";
 import { rerunPlan } from "@/lib/scoring";
@@ -85,7 +85,7 @@ export default function LivePage() {
             <div>
               <div className="flex flex-wrap items-center gap-3">
                 <OnAir live={st.phase === "deciding" && !paused} label={PHASE_LABEL[st.phase]} />
-                <span className="label">{st.round_no === null ? "Before practice" : st.round_no === 0 ? "Practice round" : `Round ${st.round_no} of 6`}</span>
+                <span className="label">{st.round_no === null ? "Before practice" : st.round_no === 0 ? "Practice round" : `Round ${st.round_no} of ${TOTAL_ROUNDS}`}</span>
                 {st.phase === "revealing" ? <span className="label">Showing {SLOT_LABEL[SLOT_CODES[st.reveal_slot]]}</span> : null}
               </div>
               <div className="display mt-3 text-4xl sm:text-5xl">{live.round?.headline || (st.phase === "lobby" ? "Lobby" : "—")}</div>
@@ -304,7 +304,7 @@ function PlanEditModal({ live, teamId, name, onClose, onSave }: { live: Live; te
       <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
         <Field label="Round">
           <select className="field" value={round} onChange={(e) => setRound(Number(e.target.value))}>
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 0 ? "Practice" : `Round ${n}`}</option>)}
+            {ROUND_NOS.map((n) => <option key={n} value={n}>{roundName(n)}</option>)}
           </select>
         </Field>
         <p className="self-end pb-3 text-xs text-ink-400">
@@ -371,7 +371,7 @@ function ForceModal({ live, onClose, onSave }: { live: Live; onClose: () => void
         <Field label="Round">
           <select className="field" value={round} onChange={(e) => setRound(e.target.value)}>
             <option value="">None</option>
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 0 ? "Practice" : `Round ${n}`}</option>)}
+            {ROUND_NOS.map((n) => <option key={n} value={n}>{roundName(n)}</option>)}
           </select>
         </Field>
         <Field label="Reveal slot">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
-import { GENRES, PHASE_LABEL, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
+import { GENRES, HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
 import { AttackLog, Leaderboard, Podium, RatingsGrid, RevealSlotBoard } from "@/components/game";
 import { Channel, Chyron, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
@@ -38,7 +38,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
           <span className="label hidden truncate text-base sm:inline">{view.game.name}</span>
         </div>
         <div className="flex items-center gap-4">
-          {rn !== null ? <span className="label text-base">{rn === 0 ? "Practice round" : `Round ${rn} of 6`}</span> : null}
+          {rn !== null ? <span className="label text-base">{rn === 0 ? "Practice round" : `Round ${rn} of ${TOTAL_ROUNDS}`}</span> : null}
           <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase]} className="text-sm" />
         </div>
       </header>
@@ -100,7 +100,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
                 <tr className="label text-base">
                   <th className="py-2 text-left font-medium">#</th>
                   <th className="py-2 text-left font-medium">Channel</th>
-                  {[1, 2, 3].map((r) => <th key={r} className="py-2 text-right font-medium">Round {r}</th>)}
+                  {PLAY_ROUNDS.slice(0, HALFTIME_AFTER).map((r) => <th key={r} className="py-2 text-right font-medium">R{r}</th>)}
                   <th className="py-2 text-right font-medium">Cash</th>
                 </tr>
               </thead>
@@ -109,7 +109,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
                   <tr key={s.teamId} className="animate-rise border-t border-ink-700" style={{ animationDelay: `${i * 60}ms` }}>
                     <td className="display py-3 text-4xl text-ink-300">{s.rank}</td>
                     <td className="py-3"><span className="flex items-center gap-3"><Channel n={s.channel} className="text-sm leading-6" />{s.name}</span></td>
-                    {[1, 2, 3].map((r) => <td key={r} className="py-3 text-right"><Money value={s.perRound[r] ?? 0} sign /></td>)}
+                    {PLAY_ROUNDS.slice(0, HALFTIME_AFTER).map((r) => <td key={r} className="py-3 text-right"><Money value={s.perRound[r] ?? 0} sign /></td>)}
                     <td className="py-3 text-right font-semibold"><Money value={s.cash} /></td>
                   </tr>
                 ))}

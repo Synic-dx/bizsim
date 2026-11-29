@@ -95,7 +95,7 @@ create table if not exists game_teams (
 create table if not exists rounds (
   id uuid primary key default gen_random_uuid(),
   game_id uuid not null references games(id) on delete cascade,
-  round_no int not null check (round_no between 0 and 6),
+  round_no int not null check (round_no between 0 and 14),
   headline text not null default '',
   spike_genre text references genres(code),
   ratings_shown_at timestamptz,

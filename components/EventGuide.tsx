@@ -316,7 +316,7 @@ const ROUND: Step[] = [
 
 const AFTER: Step[] = [
   {
-    when: "After Round 3 · 5 min",
+    when: "After Round 7 · 5 min",
     title: "Half-time",
     body: (
       <p>
@@ -326,13 +326,13 @@ const AFTER: Step[] = [
     ),
   },
   {
-    when: "After Round 6",
+    when: "After Round 14",
     title: "The end",
     body: (
       <>
         <p>
-          The channel with the {b("most cash after Round 6 wins")}. On a tie, the team with more total viewers across all rounds wins. If that also ties, the team that
-          registered first wins. The whole event takes about two hours.
+          The channel with the {b("most cash after Round 14 wins")}. On a tie, the team with more total viewers across all rounds wins. If that also ties, the team that
+          registered first wins. The whole event takes about four hours.
         </p>
         <Box className="flex items-end justify-center gap-2 px-4 pb-0 pt-4">
           {[
@@ -398,7 +398,7 @@ export function EventGuide() {
         <div className="label text-amber">The game in one minute</div>
         <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">How the event runs</h2>
         <p className="mx-auto mt-4 max-w-2xl text-ink-300">
-          You run a TV channel for 6 nights. Every night you choose a show for each of 4 time slots, decide how much to spend on marketing, and maybe attack a rival. Every
+          You run a TV channel for 14 nights. Every night you choose a show for each of 4 time slots, decide how much to spend on marketing, and maybe attack a rival. Every
           viewer earns you ₹1 Cr, and airing a show costs more in prime time. You have to make a profit, not just get viewers: a crowded genre can lose you money, while a quiet genre nobody else picks can keep you safe.
         </p>
       </Reveal>
@@ -407,7 +407,7 @@ export function EventGuide() {
           ["₹200 Cr", "starting cash"],
           ["₹1 Cr", "per viewer, every slot"],
           ["4 slots", "7, 8, 9 and 10 PM"],
-          ["6 nights", "most cash wins"],
+          ["14 nights", "most cash wins"],
         ].map(([v, l], i) => (
           <Reveal key={l} from="up" delay={i * 90}>
             <div className="panel p-4 text-center">
@@ -474,7 +474,7 @@ export function EventGuide() {
           <div className="panel rack p-6 sm:p-8">
             <Bullets
               items={[
-                <>You start with {b("₹200 Cr")}. The most cash after Round 6 wins.</>,
+                <>You start with {b("₹200 Cr")}. The most cash after Round 14 wins.</>,
                 <>Each night, pick a show for 7, 8, 9 and 10 PM, with {b("at least 2 real shows")}.</>,
                 <>Viewers: 7 PM {cfg["7PM"].viewers}, 8 PM {cfg["8PM"].viewers}, 9 PM {cfg["9PM"].viewers}, 10 PM {cfg["10PM"].viewers}. Every viewer = ₹1 Cr.</>,
                 <>A show costs ₹{cfg["7PM"].cost} Cr at 7 PM, ₹{cfg["8PM"].cost} Cr at 8 PM, ₹{cfg["9PM"].cost} Cr at 9 PM and ₹{cfg["10PM"].cost} Cr at 10 PM. Reruns are free but earn nothing.</>,

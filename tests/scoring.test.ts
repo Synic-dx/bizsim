@@ -167,8 +167,8 @@ describe("edge cases", () => {
     expect(slotProfit(r, "A", "7PM").viewers).toBe(30);
     expect(slotProfit(r, "B", "7PM").viewers).toBe(30);
   });
-  it("default nights: 7 rounds, every slot sums to 100 in whole percents", () => {
-    expect(SAMPLE_NIGHTS).toHaveLength(7);
+  it("default nights: practice + 14 rounds, every slot sums to 100 in whole percents", () => {
+    expect(SAMPLE_NIGHTS).toHaveLength(15);
     for (const n of SAMPLE_NIGHTS)
       for (const s of SLOT_CODES) {
         const vals = GENRE_CODES.map((g) => n.ratings[s][g]);
@@ -179,7 +179,10 @@ describe("edge cases", () => {
 });
 
 describe("default nights match the balanced viewership sheet", () => {
-  it("practice = sheet Night 1, Round 1 = Night 2, Round 6 = Night 7", () => {
+  it("practice = sheet Night 1, Rounds 1-7 = Nights 2-8, Rounds 8-14 cycle Nights 2-8", () => {
+    expect(SAMPLE_NIGHTS[8].ratings).toEqual(SAMPLE_NIGHTS[1].ratings);
+    expect(SAMPLE_NIGHTS[14].ratings).toEqual(SAMPLE_NIGHTS[7].ratings);
+    expect(SAMPLE_NIGHTS[7].ratings["10PM"]).toEqual({ NEWS: 18, REALITY: 17, COMEDY: 13, SPORTS: 11, CRIME: 21, DOCU: 20 });
     expect(SAMPLE_NIGHTS[0].ratings["7PM"]).toEqual({ NEWS: 24, REALITY: 19, COMEDY: 17, SPORTS: 15, CRIME: 14, DOCU: 11 });
     expect(SAMPLE_NIGHTS[1].ratings["7PM"]).toEqual({ NEWS: 11, REALITY: 24, COMEDY: 19, SPORTS: 17, CRIME: 15, DOCU: 14 });
     expect(SAMPLE_NIGHTS[3].ratings["9PM"]).toEqual({ NEWS: 14, REALITY: 11, COMEDY: 23, SPORTS: 19, CRIME: 18, DOCU: 15 });

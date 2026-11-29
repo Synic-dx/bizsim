@@ -5,7 +5,7 @@ import { adjustCash, deleteLedgerRow, getResultsData, rescoreRound } from "@/act
 import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
 import { Leaderboard } from "@/components/game";
 import { Button, Channel, Empty, GenreTag, Money, Panel, cx, fmt } from "@/components/ui";
-import { SLOT_CODES, SLOT_LABEL, type GenreCode, type SlotCode } from "@/lib/constants";
+import { ROUND_NOS, SLOT_CODES, SLOT_LABEL, type GenreCode, type SlotCode } from "@/lib/constants";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getResultsData>> extends infer R ? (R extends { ok: true; data: infer D } ? D : never) : never>;
 
@@ -87,7 +87,7 @@ export default function ResultsAdmin() {
         label="Slot results"
         right={
           <div className="flex flex-wrap items-center gap-1.5">
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => {
+            {ROUND_NOS.map((n) => {
               const rr = data.rounds.find((x) => x.round_no === n);
               return (
                 <button key={n} onClick={() => setRound(n)} className={cx("rounded px-2.5 py-1 text-xs", round === n ? "bg-paper text-ink-950" : rr?.locked ? "bg-ink-700 text-ink-200" : "text-ink-500")}>

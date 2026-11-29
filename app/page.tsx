@@ -32,7 +32,7 @@ export default function Home() {
               ))}
             </p>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-400 sm:text-base">
-              Run a TV channel for six nights. Pick shows, spend on marketing, attack rivals. Most cash wins.
+              Run a TV channel for 14 nights. Pick shows, spend on marketing, attack rivals. Most cash wins.
             </p>
           </div>
 

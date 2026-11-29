@@ -1,7 +1,7 @@
 import "server-only";
 import { db, must } from "./supabase";
 import {
-  GENRE_CODES, SAMPLE_NIGHTS, SLOT_CODES, emptyRatings,
+  GENRE_CODES, ROUND_NOS, SAMPLE_NIGHTS, SLOT_CODES, emptyRatings,
   type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
 } from "./constants";
 import { scoreRound, type TeamPlan } from "./scoring";
@@ -352,7 +352,7 @@ export async function writeStartRows(game: GameRow, teamIds: string[]) {
 export async function ensureDefaultNights(gameId: string, opts: { onlyMissing: boolean }) {
   const rounds = await getRounds(gameId);
   let filled = 0;
-  for (let n = 0; n <= 6; n++) {
+  for (const n of ROUND_NOS) {
     const existing = rounds.find((r) => r.round_no === n) ?? null;
     if (existing && (opts.onlyMissing || existing.ratings_shown_at)) continue;
     const night = SAMPLE_NIGHTS[n];

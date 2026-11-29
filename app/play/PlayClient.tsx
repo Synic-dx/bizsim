@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
 import { logout } from "@/actions/public";
-import { GENRES, PHASE_LABEL, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
+import { GENRES, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import { AttackLog, Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
 import {
   Channel, Chyron, Clock, ColorBars, CountUp, Empty, GenreTag, Led, Money, Notice, OnAir, Panel, StaticBurst, cx, fmt, useCountdown,
@@ -51,7 +51,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   const me = s.me;
   const phase = view.state.phase;
   const rn = view.state.round_no;
-  const roundLabel = rn === 0 ? "Practice" : rn ? `Round ${rn} / 6` : "Lobby";
+  const roundLabel = rn === 0 ? "Practice" : rn ? `Round ${rn} / ${TOTAL_ROUNDS}` : "Lobby";
 
   return (
     <div className="min-h-dvh">
@@ -116,7 +116,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
             <Panel className="p-6 text-center" rack>
               <div className="label text-amber">Half-time</div>
               <h2 className="display mt-2 text-5xl sm:text-6xl">You&apos;re #{me.rank ?? "–"}</h2>
-              <p className="mt-2 text-ink-300">Three nights down, three to go. Take five.</p>
+              <p className="mt-2 text-ink-300">Halfway there. Take five.</p>
             </Panel>
             <History history={me.history} />
             <Standings s={s} teamId={teamId} />
@@ -323,7 +323,7 @@ function History({ history }: { history: { round_no: number; total: number }[] }
   return (
     <Panel label="Night by night">
       <div className="flex h-36 items-center gap-2 px-4 py-3">
-        {[1, 2, 3, 4, 5, 6].map((n) => {
+        {PLAY_ROUNDS.map((n) => {
           const h = history.find((x) => x.round_no === n);
           const v = h?.total ?? 0;
           return (

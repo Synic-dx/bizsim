@@ -59,9 +59,11 @@ describe("nextStep", () => {
   it("walks the state machine", () => {
     expect(nextStep({ phase: "lobby", round_no: null, reveal_slot: 0 }, "open").nextRound).toBe(0);
     expect(nextStep({ phase: "results", round_no: 0, reveal_slot: 3 }, "open").nextRound).toBe(1);
-    expect(nextStep({ phase: "results", round_no: 3, reveal_slot: 3 }, "running").action).toBe("halftime");
-    expect(nextStep({ phase: "halftime", round_no: 3, reveal_slot: 3 }, "running").nextRound).toBe(4);
-    expect(nextStep({ phase: "results", round_no: 6, reveal_slot: 3 }, "running").action).toBe("finish");
+    expect(nextStep({ phase: "results", round_no: 7, reveal_slot: 3 }, "running").action).toBe("halftime");
+    expect(nextStep({ phase: "results", round_no: 3, reveal_slot: 3 }, "running").nextRound).toBe(4);
+    expect(nextStep({ phase: "halftime", round_no: 7, reveal_slot: 3 }, "running").nextRound).toBe(8);
+    expect(nextStep({ phase: "results", round_no: 6, reveal_slot: 3 }, "running").nextRound).toBe(7);
+    expect(nextStep({ phase: "results", round_no: 14, reveal_slot: 3 }, "running").action).toBe("finish");
     expect(nextStep({ phase: "revealing", round_no: 2, reveal_slot: 3 }, "running").action).toBe("publish");
   });
 });

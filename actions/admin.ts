@@ -10,7 +10,7 @@ import {
 } from "@/lib/game";
 import { buildPublicView } from "@/lib/view";
 import {
-  DEFAULT_RULES, GENRE_CODES, SLOT_CODES,
+  DEFAULT_RULES, GENRE_CODES, PLAY_ROUNDS, ROUND_NOS, SLOT_CODES,
   type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
 } from "@/lib/constants";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
@@ -495,7 +495,7 @@ export async function getGameData(gameId: string) {
     if (await ensureDefaultNights(gameId, { onlyMissing: true })) await logAdmin({ game_id: gameId, action: "load_default_nights", reason: "Missing rounds filled automatically" });
     const rounds = await getRounds(gameId);
     const out: { round_no: number; headline: string; spike: GenreCode | null; ratings: Ratings | null; shown: boolean; locked: boolean; published: boolean }[] = [];
-    for (let n = 0; n <= 6; n++) {
+    for (const n of ROUND_NOS) {
       const r = rounds.find((x) => x.round_no === n);
       out.push({
         round_no: n,
@@ -768,10 +768,10 @@ export async function exportCsv(gameId: string) {
     const stand = await standings(g, teams);
     const members = (must(await db().from("team_members").select("team_id, students(name, roll_no, batch)")) ?? []) as unknown as { team_id: string; students: { name: string; roll_no: string; batch: number } }[];
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const lines = [["rank", "team", "cash", "total_viewers", "r1", "r2", "r3", "r4", "r5", "r6", "members"].join(",")];
+    const lines = [["rank", "team", "cash", "total_viewers", ...PLAY_ROUNDS.map((r) => `r${r}`), "members"].join(",")];
     for (const s of stand) {
       const m = members.filter((x) => x.team_id === s.teamId).map((x) => `${x.students.name} (${x.students.roll_no})`).join("; ");
-      lines.push([s.rank, esc(s.name), s.cash, s.totalViewers, ...[1, 2, 3, 4, 5, 6].map((r) => s.perRound[r] ?? ""), esc(m)].join(","));
+      lines.push([s.rank, esc(s.name), s.cash, s.totalViewers, ...PLAY_ROUNDS.map((r) => s.perRound[r] ?? ""), esc(m)].join(","));
     }
     return lines.join("\n");
   });

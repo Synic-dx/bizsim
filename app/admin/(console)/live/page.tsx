@@ -52,6 +52,9 @@ export default function LivePage() {
   const st = live.view.state;
   const step = nextStep({ phase: st.phase, round_no: st.round_no, reveal_slot: st.reveal_slot }, live.game.status);
   const savedCount = live.view.teams.filter((t) => t.saved).length;
+  const activeCount = live.view.teams.filter((t) => t.active).length;
+  const readyCount = live.view.teams.filter((t) => t.ready && t.active).length;
+  const allReady = st.phase === "deciding" && activeCount > 0 && readyCount === activeCount;
 
   async function doStep() {
     setBusy(true);
@@ -87,9 +90,10 @@ export default function LivePage() {
               </div>
               <div className="display mt-3 text-4xl sm:text-5xl">{live.round?.headline || (st.phase === "lobby" ? "Lobby" : "—")}</div>
               {st.phase === "deciding" ? (
-                <div className="mt-3 flex items-center gap-4">
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
                   <Clock left={left} paused={paused} />
                   <span className="label">{savedCount}/{live.teams.length} saved</span>
+                  <span className={cx("label", allReady ? "text-up" : "text-amber")}>{readyCount}/{activeCount} locked in</span>
                 </div>
               ) : null}
             </div>
@@ -113,6 +117,12 @@ export default function LivePage() {
               ) : null}
             </div>
           </div>
+          {allReady ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-up/40 bg-up/[0.08] px-4 py-3 sm:px-6">
+              <span className="text-sm font-semibold text-up">All {activeCount} teams have locked in.</span>
+              <Button variant="red" className="min-h-9" onClick={async () => { if (confirm("Everyone is locked in. Lock the round now?")) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock the round now</Button>
+            </div>
+          ) : null}
           {st.phase === "deciding" ? (
             <div className="flex flex-wrap gap-2 border-t border-ink-700/70 px-6 py-3">
               <Button disabled={st.timer_extended} onClick={async () => { await run(extendTimer(game.id, 60), "+1 minute"); refresh(); }}>+1 min {st.timer_extended ? "(used)" : ""}</Button>
@@ -205,7 +215,10 @@ export default function LivePage() {
                       <span className="flex items-center gap-3 text-xs">
                         <span className="flex items-center gap-1"><Led on={!!vt?.online} />{vt?.online ? "online" : "offline"}</span>
                         {st.phase === "deciding" || t.plan ? (
-                          <span className="flex items-center gap-1"><Led on color={t.plan ? "up" : "red"} />{t.plan ? `saved v${t.plan.version}` : "not saved"}</span>
+                          <>
+                            <span className="flex items-center gap-1"><Led on color={t.plan ? "up" : "red"} />{t.plan ? `saved v${t.plan.version}` : "not saved"}</span>
+                            {t.plan?.ready ? <span className="rounded border border-up/50 bg-up/10 px-1.5 py-0.5 font-semibold text-up">LOCKED IN</span> : null}
+                          </>
                         ) : null}
                       </span>
                     </td>

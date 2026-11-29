@@ -477,6 +477,8 @@ export async function botsPlay(gameId: string) {
           p_slots: SLOT_CODES.map((s) => ({ slot: s, genre: plan.slots[s].genre ?? "", marketing: plan.slots[s].marketing })),
           p_attack_team: plan.attack?.teamId ?? null, p_attack_slot: plan.attack?.slot ?? null, p_force: true,
         });
+        // most bots lock in, like real teams would
+        if (Math.random() < 0.7) await db().from("plans").update({ ready_at: new Date().toISOString() }).eq("team_id", b.id).eq("round_id", state.current_round_id);
         saved++;
         break;
       }
@@ -575,7 +577,7 @@ export async function getLiveControl(gameId: string) {
           ...t,
           cash: state.round_no === 0 ? c.practice : c.spend,
           boardCash: c.board,
-          plan: p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at } : null,
+          plan: p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at, ready: p.ready } : null,
         };
       }),
     };

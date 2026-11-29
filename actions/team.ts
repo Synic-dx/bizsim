@@ -2,7 +2,7 @@
 
 import { db, must } from "@/lib/supabase";
 import { getTeamId } from "@/lib/session";
-import { computeCash, getGameTeams, getLiveGame, getState, loadPlans, rulesOf, type GameRow } from "@/lib/game";
+import { computeCash, getGameTeams, getLiveGame, getState, loadPlans, rulesOf, touchGame, type GameRow } from "@/lib/game";
 import { buildPublicView, type PublicView } from "@/lib/view";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
 import { SLOT_CODES, type GenreCode, type SlotCode } from "@/lib/constants";
@@ -15,7 +15,7 @@ export interface MyResults {
   total: number;
 }
 
-export type MyPlan = PlanDraft & { version: number; updated_at: string };
+export type MyPlan = PlanDraft & { version: number; updated_at: string; ready: boolean };
 
 export interface MyState {
   team: { id: string; name: string; members: { name: string; roll_no: string }[] };
@@ -63,7 +63,7 @@ export async function getMyState(): Promise<Result<MyState>> {
     const c = cashOf(teamId);
     const cash = state.round_no === 0 ? c.practice : c.spend;
     const p = plans?.get(teamId);
-    const plan: MyPlan | null = p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at } : null;
+    const plan: MyPlan | null = p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at, ready: p.ready } : null;
 
     const me = teams.find((t) => t.id === teamId);
     const rank = view.standings?.find((s) => s.teamId === teamId)?.rank ?? null;
@@ -139,6 +139,35 @@ export async function savePlan(plan: PlanDraft): Promise<Result<{ version: numbe
     });
     if (error) return { ok: false, error: error.message };
     return { ok: true, data: { version: data as number } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Lock in (or unlock) the team's saved plan for the current round.
+ * While locked in, save_plan refuses edits from every teammate.
+ */
+export async function setReady(ready: boolean): Promise<Result<{ ready: boolean }>> {
+  try {
+    const teamId = await getTeamId();
+    if (!teamId) return { ok: false, error: "Your session expired. Log in again." };
+    const game = await getLiveGame();
+    if (!game) return { ok: false, error: "No game is running." };
+    const state = await getState(game.id);
+    if (state.phase !== "deciding" || !state.current_round_id) return { ok: false, error: "Plans are locked right now." };
+    if (state.timer_ends_at && Date.now() > new Date(state.timer_ends_at).getTime() + 2000)
+      return { ok: false, error: "Time is up. Your last saved plan counts." };
+    const { data, error } = await db()
+      .from("plans")
+      .update({ ready_at: ready ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+      .eq("team_id", teamId)
+      .eq("round_id", state.current_round_id)
+      .select("team_id");
+    if (error) return { ok: false, error: error.message };
+    if (!data?.length) return { ok: false, error: "Save a plan before locking in." };
+    await touchGame(game.id); // admin + big screen see it at once
+    return { ok: true, data: { ready } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

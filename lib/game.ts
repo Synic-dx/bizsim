@@ -246,17 +246,19 @@ export async function attackLog(gameId: string, teams: GameTeam[], onlyPublished
 
 // ───────────────────────────── plans ─────────────────────────────
 
-export async function loadPlans(roundId: string): Promise<Map<string, TeamPlan & { version: number; updated_at: string }>> {
+export type LoadedPlan = TeamPlan & { version: number; updated_at: string; ready: boolean };
+
+export async function loadPlans(roundId: string): Promise<Map<string, LoadedPlan>> {
   const [plans, slots] = await Promise.all([
-    db().from("plans").select("*").eq("round_id", roundId).then((r) => (must(r) ?? []) as { team_id: string; attack_team_id: string | null; attack_slot: SlotCode | null; version: number; updated_at: string }[]),
+    db().from("plans").select("*").eq("round_id", roundId).then((r) => (must(r) ?? []) as { team_id: string; attack_team_id: string | null; attack_slot: SlotCode | null; version: number; updated_at: string; ready_at: string | null }[]),
     db().from("plan_slots").select("*").eq("round_id", roundId).then((r) => (must(r) ?? []) as { team_id: string; slot_code: SlotCode; genre_code: GenreCode | null; marketing: number }[]),
   ]);
-  const map = new Map<string, TeamPlan & { version: number; updated_at: string }>();
+  const map = new Map<string, LoadedPlan>();
   for (const p of plans) {
     const s = {} as TeamPlan["slots"];
     for (const code of SLOT_CODES) s[code] = { genre: null, marketing: 0 };
     map.set(p.team_id, {
-      teamId: p.team_id, slots: s, version: p.version, updated_at: p.updated_at,
+      teamId: p.team_id, slots: s, version: p.version, updated_at: p.updated_at, ready: !!p.ready_at,
       attack: p.attack_team_id && p.attack_slot ? { teamId: p.attack_team_id, slot: p.attack_slot } : null,
     });
   }

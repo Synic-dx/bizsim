@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { savePlan, type MyPlan } from "@/actions/team";
+import { savePlan, setReady, type MyPlan } from "@/actions/team";
 import { GENRES, GENRE_CODES, SLOT_CODES, SLOT_LABEL, type GenreCode, type SlotCode } from "@/lib/constants";
 import { planCost, validatePlan, type PlanDraft } from "@/lib/rules";
 import { rerunPlan } from "@/lib/scoring";
 import type { PublicView } from "@/lib/view";
-import { Channel, Money, cx, fmt } from "@/components/ui";
+import { Button, Channel, Money, cx, fmt } from "@/components/ui";
 
 type Status = { kind: "idle" | "saving" | "saved" | "invalid" | "error"; msg?: string };
 
@@ -21,6 +21,23 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
   const known = useRef(serverPlan?.version ?? 0);
   const pending = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [ready, setReadyState] = useState(serverPlan?.ready ?? false);
+  const [readyBusy, setReadyBusy] = useState(false);
+  const [readyErr, setReadyErr] = useState<string | null>(null);
+
+  // a teammate locked in / unlocked: follow the server
+  useEffect(() => {
+    if (!readyBusy) setReadyState(serverPlan?.ready ?? false);
+  }, [serverPlan?.ready, readyBusy]);
+
+  const toggleReady = async (next: boolean) => {
+    setReadyBusy(true);
+    setReadyErr(null);
+    const res = await setReady(next);
+    setReadyBusy(false);
+    if (res.ok) setReadyState(res.data.ready);
+    else setReadyErr(res.error);
+  };
 
   const rivals = view.teams.filter((t) => t.id !== teamId && t.active);
   const ctx = { rules, cash, myTeamId: teamId, validTargets: rivals.map((r) => r.id) };
@@ -47,10 +64,14 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
       if (res.ok) {
         known.current = res.data.version;
         setStatus({ kind: "saved" });
-      } else setStatus({ kind: "error", msg: res.error });
+      } else {
+        if (/locked in/i.test(res.error)) setReadyState(true);
+        setStatus({ kind: "error", msg: res.error });
+      }
   };
 
   const update = (fn: (d: PlanDraft) => PlanDraft) => {
+    if (ready) return;
     const next = fn(structuredClone(draft));
     setDraft(next);
     pending.current = true;
@@ -64,10 +85,21 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
   const spend = planCost(draft, rules);
   const left = Math.round((cash - spend) * 10) / 10;
   const liveErr = validatePlan(draft, ctx);
-  const bad = status.kind === "invalid" || status.kind === "error" || (!!liveErr && status.kind !== "saving");
+  const bad = !ready && (status.kind === "invalid" || status.kind === "error" || (!!liveErr && status.kind !== "saving"));
+  const canLock = status.kind === "saved" && !liveErr && !pending.current;
 
   return (
-    <div className="space-y-3 pb-28">
+    <div className="space-y-3 pb-36">
+      {ready ? (
+        <div className="panel animate-pop flex items-center gap-3 border-up/50 bg-up/[0.07] p-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-up text-lg font-bold text-ink-950">✓</span>
+          <div>
+            <div className="font-semibold text-up">Locked in</div>
+            <div className="text-sm text-ink-300">Your plan is final. Unlock to change it before time runs out.</div>
+          </div>
+        </div>
+      ) : null}
+      <fieldset disabled={ready} className={cx("space-y-3 transition-opacity", ready && "opacity-55")}>
       {SLOT_CODES.map((s, i) => (
         <SlotCard
           key={s}
@@ -137,18 +169,31 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
           ) : null}
         </div>
       </section>
+      </fieldset>
 
       {/* Sticky spend bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className={cx("mx-auto max-w-2xl rounded-lg border px-4 py-3 shadow-2xl backdrop-blur-md transition-colors", bad ? "border-down/60 bg-[#2a1310]/95" : "border-ink-600 bg-ink-850/95")}>
+        <div className={cx("mx-auto max-w-2xl rounded-lg border px-4 py-3 shadow-2xl backdrop-blur-md transition-colors", ready ? "border-up/60 bg-[#0f2318]/95" : bad ? "border-down/60 bg-[#2a1310]/95" : "border-ink-600 bg-ink-850/95")}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs sm:text-sm">
             <span>Spend <b className="font-semibold"><Money value={spend} /></b></span>
             <span>Cash left <b className={cx("font-semibold", left < 0 && "text-down")}><Money value={left} /></b></span>
-            <span className={cx("flex items-center gap-1.5 font-semibold", status.kind === "saved" ? "text-up" : bad ? "text-down" : "text-ink-300")}>
-              {status.kind === "saving" ? "Saving…" : status.kind === "saved" && !liveErr ? "Saved ✓" : bad ? "Not saved" : "Not saved yet"}
+            <span className={cx("flex items-center gap-1.5 font-semibold", ready || status.kind === "saved" ? "text-up" : bad ? "text-down" : "text-ink-300")}>
+              {ready ? "Locked in ✓" : status.kind === "saving" ? "Saving…" : status.kind === "saved" && !liveErr ? "Saved ✓" : bad ? "Not saved" : "Not saved yet"}
             </span>
           </div>
           {bad && (status.msg || liveErr) ? <div className="mt-1 text-xs text-down">{status.msg ?? liveErr}</div> : null}
+          {readyErr ? <div className="mt-1 text-xs text-down">{readyErr}</div> : null}
+          <div className="mt-2.5">
+            {ready ? (
+              <Button variant="ghost" className="h-11 w-full border border-ink-600" loading={readyBusy} onClick={() => toggleReady(false)}>
+                Unlock to edit
+              </Button>
+            ) : (
+              <Button variant="primary" className="h-11 w-full" loading={readyBusy} disabled={!canLock} onClick={() => toggleReady(true)}>
+                {canLock ? "Lock in plan" : status.kind === "saving" ? "Saving…" : "Save a valid plan to lock in"}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

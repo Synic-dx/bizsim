@@ -187,13 +187,13 @@ function Deciding({ view, offset }: { view: PublicView; offset: number }) {
         <div className="label text-xl">No talking to other teams</div>
       </div>
       <div>
-        <div className="label mb-3 text-lg">{saved} / {view.teams.length} saved</div>
+        <div className="label mb-3 text-lg"><span className="text-up">{view.teams.filter((t) => t.ready).length} locked in</span> · {saved} / {view.teams.length} saved</div>
         <ul className="space-y-2">
           {view.teams.map((t) => (
             <li key={t.id} className="flex min-w-0 items-center gap-4 rounded-md border border-ink-700 bg-ink-850 px-4 py-2.5 text-lg lg:py-3 lg:text-2xl">
-              <Led on color={t.saved ? "up" : "red"} className="size-4" />
+              <Led on color={t.ready ? "up" : t.saved ? "amber" : "red"} className="size-4" />
               <span className="flex-1 truncate">{t.name}</span>
-              <span className={cx("label text-sm", t.saved ? "text-up" : "text-down")}>{t.saved ? "saved" : "not saved"}</span>
+              <span className={cx("label text-sm", t.ready ? "text-up" : t.saved ? "text-amber" : "text-down")}>{t.ready ? "locked in" : t.saved ? "saved" : "not saved"}</span>
             </li>
           ))}
         </ul>

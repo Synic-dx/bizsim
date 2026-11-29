@@ -16,7 +16,7 @@ export interface PublicView {
   reveal: RevealSlot[] | null;
   standings: StandingRow[] | null;
   attacks: { round: number; attacker: string; target: string; slot: string }[] | null;
-  teams: { id: string; name: string; channel: number; saved: boolean; online: boolean; active: boolean }[];
+  teams: { id: string; name: string; channel: number; saved: boolean; ready: boolean; online: boolean; active: boolean }[];
 }
 
 const SHOW_RATINGS: Phase[] = ["ratings", "deciding", "locked", "revealing", "results"];
@@ -41,8 +41,8 @@ export async function buildPublicView(game: GameRow, opts: { withStandings?: boo
     showStandings ? standings(game, teams) : Promise.resolve(null),
     showStandings ? attackLog(game.id, teams) : Promise.resolve(null),
     round && state.phase === "deciding"
-      ? db().from("plans").select("team_id").eq("round_id", round.id).then((r) => new Set(((must(r) ?? []) as { team_id: string }[]).map((x) => x.team_id)))
-      : Promise.resolve(new Set<string>()),
+      ? db().from("plans").select("team_id, ready_at").eq("round_id", round.id).then((r) => new Map(((must(r) ?? []) as { team_id: string; ready_at: string | null }[]).map((x) => [x.team_id, !!x.ready_at])))
+      : Promise.resolve(new Map<string, boolean>()),
   ]);
 
   const now = Date.now();
@@ -60,7 +60,7 @@ export async function buildPublicView(game: GameRow, opts: { withStandings?: boo
     standings: stand,
     attacks,
     teams: teams.map((t) => ({
-      id: t.id, name: t.name, channel: t.channel, saved: saved.has(t.id), active: t.is_active,
+      id: t.id, name: t.name, channel: t.channel, saved: saved.has(t.id), ready: saved.get(t.id) === true, active: t.is_active,
       online: !!t.last_seen && now - new Date(t.last_seen).getTime() < 15000,
     })),
   };

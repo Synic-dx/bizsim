@@ -4,13 +4,13 @@ import { cookies } from "next/headers";
 import { db, must } from "@/lib/supabase";
 import { endSession, isAdmin, signInAdmin } from "@/lib/session";
 import {
-  advance, computeCash, getGame, getGameTeams, getLiveGame, getRound, getRounds, getState, loadPlans, loadRatings,
+  advance, computeCash, ensureDefaultNights, getGame, getGameTeams, getLiveGame, getRound, getRounds, getState, loadPlans, loadRatings,
   lockRound, logAdmin, makeGameCode, ratingsProblem, rulesOf, scoreAndWrite, standings, writeStartRows,
   type GameRow, type StateRow,
 } from "@/lib/game";
 import { buildPublicView } from "@/lib/view";
 import {
-  DEFAULT_RULES, GENRE_CODES, SAMPLE_NIGHTS, SLOT_CODES,
+  DEFAULT_RULES, GENRE_CODES, SLOT_CODES,
   type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
 } from "@/lib/constants";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
@@ -115,7 +115,7 @@ export async function createGame(name: string) {
     if (!game) throw new Error("Could not generate a unique code. Try again.");
     must(await db().from("game_state").insert({ game_id: game.id }));
     // every new game starts with the default ratings, ready to open and play
-    await fillDefaultNights(game.id);
+    await ensureDefaultNights(game.id, { onlyMissing: false });
     await logAdmin({ game_id: game.id, action: "create_game", target: game.name, after: game });
     (await cookies()).set(SELECTED, game.id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
     return game;
@@ -489,6 +489,8 @@ export async function botsPlay(gameId: string) {
 
 export async function getGameData(gameId: string) {
   return act(async () => {
+    // games created before defaults existed (or with rounds deleted) get them filled in
+    if (await ensureDefaultNights(gameId, { onlyMissing: true })) await logAdmin({ game_id: gameId, action: "load_default_nights", reason: "Missing rounds filled automatically" });
     const rounds = await getRounds(gameId);
     const out: { round_no: number; headline: string; spike: GenreCode | null; ratings: Ratings | null; shown: boolean; locked: boolean; published: boolean }[] = [];
     for (let n = 0; n <= 6; n++) {
@@ -526,22 +528,9 @@ export async function saveRoundData(gameId: string, roundNo: number, headline: s
   });
 }
 
-/** Fill every round that hasn't been shown yet with the default nights. */
-async function fillDefaultNights(gameId: string) {
-  const rounds = await getRounds(gameId);
-  for (let n = 0; n <= 6; n++) {
-    if (rounds.find((r) => r.round_no === n)?.ratings_shown_at) continue;
-    const night = SAMPLE_NIGHTS[n];
-    let round = rounds.find((r) => r.round_no === n) ?? null;
-    if (!round) round = must(await db().from("rounds").insert({ game_id: gameId, round_no: n, headline: night.headline, spike_genre: night.spike }).select("*").single());
-    else must(await db().from("rounds").update({ headline: night.headline, spike_genre: night.spike }).eq("id", round!.id));
-    must(await db().from("ratings").upsert(SLOT_CODES.flatMap((s) => GENRE_CODES.map((g) => ({ round_id: round!.id, slot_code: s, genre_code: g, pct: night.ratings[s][g] })))));
-  }
-}
-
 export async function loadSampleNights(gameId: string) {
   return act(async () => {
-    await fillDefaultNights(gameId);
+    await ensureDefaultNights(gameId, { onlyMissing: false });
     await logAdmin({ game_id: gameId, action: "load_default_nights" });
   });
 }

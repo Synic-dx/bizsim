@@ -10,12 +10,14 @@ import { useLive } from "@/components/useLive";
 
 export default function ScreenClient({ code, screenKey }: { code: string; screenKey: string }) {
   const [gameId, setGameId] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState(false);
   const { data } = useLive(
     async () => ({ r: await getScreenState(code, screenKey), at: Date.now() }),
-    { gameId, fastMs: 1500, slowMs: 4000 },
+    { gameId, fast: deciding, fastMs: 1500, slowMs: 4000 },
   );
   const view = data?.r.ok ? data.r.data : null;
   useEffect(() => setGameId(view?.game.id ?? null), [view?.game.id]);
+  useEffect(() => setDeciding(view?.state.phase === "deciding"), [view?.state.phase]);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.host), []);
 

@@ -465,11 +465,23 @@ export async function buildReveal(game: GameRow, round: RoundRow, upToSlot: numb
   return out;
 }
 
+/**
+ * Broadcast "something changed" to every screen watching a game: bumping game_state
+ * fires the Realtime event that phones, the big screen and admin pages listen to.
+ */
+export async function touchGame(gameId?: string | null) {
+  const id = gameId ?? (await getLiveGame())?.id;
+  if (!id) return;
+  await db().from("game_state").update({ updated_at: new Date().toISOString() }).eq("game_id", id);
+}
+
 export async function logAdmin(entry: { game_id?: string | null; action: string; target?: string | null; before?: unknown; after?: unknown; reason?: string | null }) {
   await db().from("admin_log").insert({
     game_id: entry.game_id ?? null, action: entry.action, target: entry.target ?? null,
     before: entry.before ?? null, after: entry.after ?? null, reason: entry.reason ?? null,
   });
+  // every admin change is pushed to all screens immediately
+  if (entry.action !== "admin_login") await touchGame(entry.game_id).catch(() => {});
 }
 
 export function makeGameCode(): string {

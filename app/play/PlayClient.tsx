@@ -22,7 +22,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
       const r = await getMyState();
       return { r, at: Date.now() };
     },
-    { gameId, fast, fastMs: 2000, slowMs: 5000 },
+    { gameId, fast, fastMs: 1500, slowMs: 4000 },
   );
 
   const res = data?.r;

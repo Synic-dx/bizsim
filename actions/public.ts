@@ -2,7 +2,7 @@
 
 import { db, must } from "@/lib/supabase";
 import { endSession, getTeamId, signInTeam } from "@/lib/session";
-import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, writeStartRows } from "@/lib/game";
+import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, touchGame, writeStartRows } from "@/lib/game";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
@@ -98,6 +98,7 @@ export async function joinGame(code: string): Promise<Result<{ name: string }>> 
     const { data: already } = await db().from("game_teams").select("team_id").eq("game_id", g.id).eq("team_id", teamId).maybeSingle();
     if (!already) must(await db().from("game_teams").insert({ game_id: g.id, team_id: teamId }));
     await writeStartRows(g, [teamId]);
+    await touchGame(g.id); // lobby + big screen show the new team at once
     return { ok: true, data: { name: g.name } };
   } catch (e) {
     return fail(e);
@@ -130,5 +131,5 @@ export async function publicLeaderboard() {
   if (!g) return null;
   const teams = await getGameTeams(g.id);
   const [stand, attacks, state] = await Promise.all([standings(g, teams), attackLog(g.id, teams), getState(g.id)]);
-  return { game: { name: g.name, status: g.status }, phase: state.phase, round: state.round_no, standings: stand, attacks };
+  return { game: { id: g.id, name: g.name, status: g.status }, phase: state.phase, round: state.round_no, standings: stand, attacks };
 }

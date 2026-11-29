@@ -24,11 +24,12 @@ const SHOW_RATINGS: Phase[] = ["ratings", "deciding", "locked", "revealing", "re
 export async function buildPublicView(game: GameRow, opts: { withStandings?: boolean } = {}): Promise<{ view: PublicView; state: StateRow; teams: GameTeam[]; round: RoundRow | null }> {
   let state = await getState(game.id);
   state = await autoLockIfDue(game, state);
-  const teams = await getGameTeams(game.id);
-
-  const round = state.current_round_id
-    ? ((await db().from("rounds").select("*").eq("id", state.current_round_id).maybeSingle()).data as RoundRow | null)
-    : null;
+  const [teams, round] = await Promise.all([
+    getGameTeams(game.id),
+    state.current_round_id
+      ? db().from("rounds").select("*").eq("id", state.current_round_id).maybeSingle().then((r) => r.data as RoundRow | null)
+      : Promise.resolve(null),
+  ]);
 
   const showRatings = round && SHOW_RATINGS.includes(state.phase);
   const showReveal = round && (state.phase === "revealing" || state.phase === "results");

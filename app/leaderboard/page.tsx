@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { publicLeaderboard } from "@/actions/public";
 import { AttackLog, Leaderboard } from "@/components/game";
@@ -7,8 +8,10 @@ import { Empty, Logo, Panel } from "@/components/ui";
 import { useLive } from "@/components/useLive";
 
 export default function LeaderboardPage() {
-  const { data: wrap } = useLive(async () => ({ lb: await publicLeaderboard() }), { slowMs: 8000 });
+  const [gameId, setGameId] = useState<string | null>(null);
+  const { data: wrap } = useLive(async () => ({ lb: await publicLeaderboard() }), { gameId, slowMs: 5000 });
   const data = wrap?.lb;
+  useEffect(() => setGameId(data?.game.id ?? null), [data?.game.id]);
   return (
     <main className="mx-auto min-h-dvh max-w-5xl px-5 pb-20 pt-5 sm:px-8">
       <nav className="flex items-center justify-between">

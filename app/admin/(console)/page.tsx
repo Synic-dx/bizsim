@@ -15,7 +15,7 @@ export default function Overview() {
   useEffect(() => {
     run(getAppSettings()).then((s) => s && setRegOpen(s.registration_open));
   }, [run]);
-  const { data } = useLive(async () => (game ? await getLiveControl(game.id) : null), { gameId: game?.id, slowMs: 5000 });
+  const { data } = useLive(async () => (game ? await getLiveControl(game.id) : null), { gameId: game?.id, slowMs: 3000 });
   const live = data?.ok ? data.data : null;
   const online = live?.view.teams.filter((t) => t.online).length ?? 0;
   const origin = useOrigin();

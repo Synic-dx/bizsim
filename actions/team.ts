@@ -39,33 +39,31 @@ export async function getMyState(): Promise<Result<MyState>> {
   try {
     const teamId = await getTeamId();
     if (!teamId) return { ok: false, error: "LOGGED_OUT" };
-    const teamRow = (await db().from("teams").select("id, name, is_active, team_members(students(name, roll_no))").eq("id", teamId).maybeSingle()).data as unknown as
+    const [teamRes, game] = await Promise.all([
+      db().from("teams").select("id, name, is_active, team_members(students(name, roll_no))").eq("id", teamId).maybeSingle(),
+      getLiveGame(),
+    ]);
+    const teamRow = teamRes.data as unknown as
       | { id: string; name: string; is_active: boolean; team_members: { students: { name: string; roll_no: string } }[] }
       | null;
     if (!teamRow) return { ok: false, error: "LOGGED_OUT" };
     const team = { id: teamRow.id, name: teamRow.name, members: teamRow.team_members.map((m) => m.students) };
 
-    const game = await getLiveGame();
     if (!game) return { ok: true, data: { team, joined: false, view: null, me: null } };
     const { data: gt } = await db().from("game_teams").select("team_id").eq("game_id", game.id).eq("team_id", teamId).maybeSingle();
     if (!gt) return { ok: true, data: { team, joined: false, view: null, me: null } };
 
     const [{ view, state, teams, round }] = await Promise.all([buildPublicView(game), lastSeen(game.id, teamId)]);
-    const cashOf = await computeCash(game);
+    const showResults = !!round && (state.phase === "results" || state.phase === "halftime" || state.phase === "finished");
+    const [cashOf, plans, results] = await Promise.all([
+      computeCash(game),
+      round ? loadPlans(round.id) : Promise.resolve(null),
+      showResults ? myResults(game, round!.id, round!.round_no, teamId, teams.map((t) => ({ id: t.id, name: t.name }))) : Promise.resolve(null),
+    ]);
     const c = cashOf(teamId);
     const cash = state.round_no === 0 ? c.practice : c.spend;
-
-    let plan: MyPlan | null = null;
-    if (round) {
-      const plans = await loadPlans(round.id);
-      const p = plans.get(teamId);
-      if (p) plan = { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at };
-    }
-
-    let results: MyResults | null = null;
-    if (round && (state.phase === "results" || state.phase === "halftime" || state.phase === "finished")) {
-      results = await myResults(game, round.id, round.round_no, teamId, teams.map((t) => ({ id: t.id, name: t.name })));
-    }
+    const p = plans?.get(teamId);
+    const plan: MyPlan | null = p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at } : null;
 
     const me = teams.find((t) => t.id === teamId);
     const rank = view.standings?.find((s) => s.teamId === teamId)?.rank ?? null;

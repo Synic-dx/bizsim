@@ -129,7 +129,7 @@ const ROUND: Step[] = [
       <>
         <p>
           The host starts the round. Tonight&apos;s headline appears, along with what % of each slot&apos;s viewers want each of the 6 genres:
-          Crime Drama, Reality, News, Comedy, Sports and Documentary. In every slot the 6 numbers add up to 100%, always in multiples of 5%.
+          Crime Drama, Reality, News, Comedy, Sports and Documentary. In every slot the 6 numbers add up to 100%.
         </p>
         <p className="mt-3">
           Each slot has a fixed number of viewers, and {b("every viewer pays ₹1 Cr")}. So a slot&apos;s viewer count is also the most money it can pay out to all channels put

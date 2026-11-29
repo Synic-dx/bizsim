@@ -114,6 +114,8 @@ export async function createGame(name: string) {
     }
     if (!game) throw new Error("Could not generate a unique code. Try again.");
     must(await db().from("game_state").insert({ game_id: game.id }));
+    // every new game starts with the default ratings, ready to open and play
+    await fillDefaultNights(game.id);
     await logAdmin({ game_id: game.id, action: "create_game", target: game.name, after: game });
     (await cookies()).set(SELECTED, game.id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
     return game;
@@ -524,18 +526,23 @@ export async function saveRoundData(gameId: string, roundNo: number, headline: s
   });
 }
 
+/** Fill every round that hasn't been shown yet with the default nights. */
+async function fillDefaultNights(gameId: string) {
+  const rounds = await getRounds(gameId);
+  for (let n = 0; n <= 6; n++) {
+    if (rounds.find((r) => r.round_no === n)?.ratings_shown_at) continue;
+    const night = SAMPLE_NIGHTS[n];
+    let round = rounds.find((r) => r.round_no === n) ?? null;
+    if (!round) round = must(await db().from("rounds").insert({ game_id: gameId, round_no: n, headline: night.headline, spike_genre: night.spike }).select("*").single());
+    else must(await db().from("rounds").update({ headline: night.headline, spike_genre: night.spike }).eq("id", round!.id));
+    must(await db().from("ratings").upsert(SLOT_CODES.flatMap((s) => GENRE_CODES.map((g) => ({ round_id: round!.id, slot_code: s, genre_code: g, pct: night.ratings[s][g] })))));
+  }
+}
+
 export async function loadSampleNights(gameId: string) {
   return act(async () => {
-    const rounds = await getRounds(gameId);
-    for (let n = 0; n <= 6; n++) {
-      if (rounds.find((r) => r.round_no === n)?.ratings_shown_at) continue;
-      const night = SAMPLE_NIGHTS[n];
-      let round = rounds.find((r) => r.round_no === n) ?? null;
-      if (!round) round = must(await db().from("rounds").insert({ game_id: gameId, round_no: n, headline: night.headline, spike_genre: night.spike }).select("*").single());
-      else must(await db().from("rounds").update({ headline: night.headline, spike_genre: night.spike }).eq("id", round!.id));
-      must(await db().from("ratings").upsert(SLOT_CODES.flatMap((s) => GENRE_CODES.map((g) => ({ round_id: round!.id, slot_code: s, genre_code: g, pct: night.ratings[s][g] })))));
-    }
-    await logAdmin({ game_id: gameId, action: "load_sample_nights" });
+    await fillDefaultNights(gameId);
+    await logAdmin({ game_id: gameId, action: "load_default_nights" });
   });
 }
 

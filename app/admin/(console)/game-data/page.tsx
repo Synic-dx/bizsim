@@ -38,17 +38,17 @@ export default function GameDataPage() {
   if (!game) return <NeedGame />;
   const cur = rounds?.[sel];
   const totals = SLOT_CODES.map((s) => GENRE_CODES.reduce((a, g) => a + (grid[s][g] || 0), 0));
-  const valid = totals.every((t) => t === 100) && SLOT_CODES.every((s) => GENRE_CODES.every((g) => grid[s][g] % 5 === 0 && grid[s][g] >= 0));
+  const valid = totals.every((t) => t === 100) && SLOT_CODES.every((s) => GENRE_CODES.every((g) => Number.isInteger(grid[s][g]) && grid[s][g] >= 0));
   const otherGames = games.filter((g) => g.id !== game.id);
 
   return (
     <div>
       <PageHead
         title="Game data"
-        sub="Headline and ratings for Rounds 0 (practice) to 6. Every slot must add up to exactly 100%, in multiples of 5%."
+        sub="Headline and ratings for Rounds 0 (practice) to 6. Every slot must add up to exactly 100%. New games come with the default nights filled in."
         right={
           <>
-            <Button onClick={async () => { if (confirm("Fill every round that hasn't been shown with the sample themed nights?")) { await run(loadSampleNights(game.id), "Sample nights loaded"); load(); } }}>Load sample nights</Button>
+            <Button onClick={async () => { if (confirm("Reset every round that hasn't been shown to the default nights?")) { await run(loadSampleNights(game.id), "Default nights loaded"); load(); } }}>Reset to default nights</Button>
             {otherGames.length ? (
               <select
                 className="field min-h-11 w-full text-sm sm:w-56"
@@ -115,12 +115,12 @@ export default function GameDataPage() {
                       <td key={s} className="px-1 py-1.5">
                         <input
                           type="number"
-                          step={5}
+                          step={1}
                           min={0}
                           max={100}
                           value={grid[s][g]}
                           onChange={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); setGrid((G) => ({ ...G, [s]: { ...G[s], [g]: v } })); setDirty(true); }}
-                          className={cx("field num min-h-9 text-center", grid[s][g] % 5 !== 0 && "border-down")}
+                          className={cx("field num min-h-9 text-center", !Number.isInteger(grid[s][g]) && "border-down")}
                         />
                       </td>
                     ))}
@@ -160,7 +160,7 @@ export default function GameDataPage() {
               <option value="">Copy from round…</option>
               {rounds?.filter((r) => r.round_no !== sel && r.ratings).map((r) => <option key={r.round_no} value={r.round_no}>{r.round_no === 0 ? "Practice" : `Round ${r.round_no}`}</option>)}
             </select>
-            {!valid ? <span className="text-sm text-down">Every slot must total 100% in multiples of 5.</span> : dirty ? <span className="text-sm text-amber">Unsaved changes</span> : null}
+            {!valid ? <span className="text-sm text-down">Every slot must total exactly 100%.</span> : dirty ? <span className="text-sm text-amber">Unsaved changes</span> : null}
           </div>
         </Panel>
 

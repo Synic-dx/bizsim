@@ -68,76 +68,86 @@ export const PHASE_LABEL: Record<Phase, string> = {
 
 export type Ratings = Record<SlotCode, Record<GenreCode, number>>;
 
-/** Sample themed nights from Part A §6. Admins can load these then tweak. */
+/**
+ * Default ratings loaded into every new game ("TV Viewership, Balanced" sheet).
+ * Sheet values are viewers out of 10,000 per slot; stored here as whole percents.
+ * Sheet Night 1 is the practice round; Nights 2-7 are Rounds 1-6 (Night 8 unused).
+ * Index = round number (0 = practice).
+ */
+// args in the sheet's column order: News, Reality, Comedy, Sports, Crime Drama, Documentary
+const mix = (news: number, reality: number, comedy: number, sports: number, crime: number, docu: number): Record<GenreCode, number> => ({
+  CRIME: crime, REALITY: reality, NEWS: news, COMEDY: comedy, SPORTS: sports, DOCU: docu,
+});
+
 export const SAMPLE_NIGHTS: { headline: string; spike: GenreCode | null; ratings: Ratings }[] = [
   {
-    headline: "Practice night: Pilot episode",
+    headline: "Practice night",
     spike: null,
     ratings: {
-      "7PM": { CRIME: 15, REALITY: 20, NEWS: 30, COMEDY: 15, SPORTS: 10, DOCU: 10 },
-      "8PM": { CRIME: 25, REALITY: 20, NEWS: 15, COMEDY: 20, SPORTS: 15, DOCU: 5 },
-      "9PM": { CRIME: 30, REALITY: 15, NEWS: 10, COMEDY: 20, SPORTS: 15, DOCU: 10 },
-      "10PM": { CRIME: 20, REALITY: 10, NEWS: 20, COMEDY: 15, SPORTS: 10, DOCU: 25 },
+      "7PM": mix(24, 19, 17, 15, 14, 11),
+      "8PM": mix(11, 22, 20, 18, 16, 13),
+      "9PM": mix(15, 14, 11, 23, 19, 18),
+      "10PM": mix(18, 17, 13, 11, 21, 20),
     },
   },
   {
-    headline: "Season premiere week",
+    headline: "Night 1",
     spike: null,
     ratings: {
-      "7PM": { CRIME: 10, REALITY: 20, NEWS: 30, COMEDY: 20, SPORTS: 10, DOCU: 10 },
-      "8PM": { CRIME: 25, REALITY: 25, NEWS: 10, COMEDY: 20, SPORTS: 15, DOCU: 5 },
-      "9PM": { CRIME: 30, REALITY: 15, NEWS: 10, COMEDY: 15, SPORTS: 20, DOCU: 10 },
-      "10PM": { CRIME: 25, REALITY: 10, NEWS: 20, COMEDY: 15, SPORTS: 5, DOCU: 25 },
+      "7PM": mix(11, 24, 19, 17, 15, 14),
+      "8PM": mix(13, 11, 22, 20, 18, 16),
+      "9PM": mix(18, 15, 14, 11, 23, 19),
+      "10PM": mix(20, 18, 17, 13, 11, 21),
     },
   },
   {
-    headline: "Election results day",
-    spike: "NEWS",
+    headline: "Night 2",
+    spike: null,
     ratings: {
-      "7PM": { CRIME: 5, REALITY: 10, NEWS: 55, COMEDY: 15, SPORTS: 10, DOCU: 5 },
-      "8PM": { CRIME: 10, REALITY: 10, NEWS: 50, COMEDY: 15, SPORTS: 10, DOCU: 5 },
-      "9PM": { CRIME: 15, REALITY: 10, NEWS: 45, COMEDY: 15, SPORTS: 10, DOCU: 5 },
-      "10PM": { CRIME: 10, REALITY: 5, NEWS: 50, COMEDY: 15, SPORTS: 5, DOCU: 15 },
+      "7PM": mix(24, 19, 17, 15, 14, 11),
+      "8PM": mix(13, 11, 22, 20, 18, 16),
+      "9PM": mix(15, 14, 11, 23, 19, 18),
+      "10PM": mix(20, 18, 17, 13, 11, 21),
     },
   },
   {
-    headline: "Cricket World Cup final",
-    spike: "SPORTS",
+    headline: "Night 3",
+    spike: null,
     ratings: {
-      "7PM": { CRIME: 10, REALITY: 10, NEWS: 20, COMEDY: 10, SPORTS: 45, DOCU: 5 },
-      "8PM": { CRIME: 10, REALITY: 5, NEWS: 5, COMEDY: 15, SPORTS: 60, DOCU: 5 },
-      "9PM": { CRIME: 10, REALITY: 5, NEWS: 10, COMEDY: 10, SPORTS: 60, DOCU: 5 },
-      "10PM": { CRIME: 15, REALITY: 5, NEWS: 25, COMEDY: 15, SPORTS: 30, DOCU: 10 },
+      "7PM": mix(24, 19, 17, 15, 14, 11),
+      "8PM": mix(11, 22, 20, 18, 16, 13),
+      "9PM": mix(14, 11, 23, 19, 18, 15),
+      "10PM": mix(18, 17, 13, 11, 21, 20),
     },
   },
   {
-    headline: "Reality show finale leaks online",
-    spike: "REALITY",
+    headline: "Night 4",
+    spike: null,
     ratings: {
-      "7PM": { CRIME: 10, REALITY: 40, NEWS: 20, COMEDY: 15, SPORTS: 10, DOCU: 5 },
-      "8PM": { CRIME: 15, REALITY: 50, NEWS: 5, COMEDY: 15, SPORTS: 10, DOCU: 5 },
-      "9PM": { CRIME: 15, REALITY: 45, NEWS: 5, COMEDY: 15, SPORTS: 10, DOCU: 10 },
-      "10PM": { CRIME: 15, REALITY: 30, NEWS: 15, COMEDY: 15, SPORTS: 5, DOCU: 20 },
+      "7PM": mix(11, 24, 19, 17, 15, 14),
+      "8PM": mix(16, 13, 11, 22, 20, 18),
+      "9PM": mix(18, 15, 14, 11, 23, 19),
+      "10PM": mix(20, 18, 17, 13, 11, 21),
     },
   },
   {
-    headline: "True crime docuseries goes viral",
-    spike: "CRIME",
+    headline: "Night 5",
+    spike: null,
     ratings: {
-      "7PM": { CRIME: 35, REALITY: 15, NEWS: 20, COMEDY: 10, SPORTS: 10, DOCU: 10 },
-      "8PM": { CRIME: 50, REALITY: 15, NEWS: 5, COMEDY: 10, SPORTS: 10, DOCU: 10 },
-      "9PM": { CRIME: 55, REALITY: 10, NEWS: 5, COMEDY: 10, SPORTS: 5, DOCU: 15 },
-      "10PM": { CRIME: 40, REALITY: 5, NEWS: 10, COMEDY: 10, SPORTS: 5, DOCU: 30 },
+      "7PM": mix(24, 19, 17, 15, 14, 11),
+      "8PM": mix(13, 11, 22, 20, 18, 16),
+      "9PM": mix(18, 15, 14, 11, 23, 19),
+      "10PM": mix(20, 18, 17, 13, 11, 21),
     },
   },
   {
-    headline: "Comedy festival weekend",
-    spike: "COMEDY",
+    headline: "Night 6",
+    spike: null,
     ratings: {
-      "7PM": { CRIME: 10, REALITY: 15, NEWS: 20, COMEDY: 40, SPORTS: 10, DOCU: 5 },
-      "8PM": { CRIME: 15, REALITY: 15, NEWS: 5, COMEDY: 50, SPORTS: 10, DOCU: 5 },
-      "9PM": { CRIME: 15, REALITY: 10, NEWS: 5, COMEDY: 55, SPORTS: 10, DOCU: 5 },
-      "10PM": { CRIME: 15, REALITY: 5, NEWS: 15, COMEDY: 40, SPORTS: 5, DOCU: 20 },
+      "7PM": mix(24, 19, 17, 15, 14, 11),
+      "8PM": mix(11, 22, 20, 18, 16, 13),
+      "9PM": mix(15, 14, 11, 23, 19, 18),
+      "10PM": mix(20, 18, 17, 13, 11, 21),
     },
   },
 ];

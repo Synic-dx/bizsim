@@ -167,12 +167,30 @@ describe("edge cases", () => {
     expect(slotProfit(r, "A", "7PM").viewers).toBe(30);
     expect(slotProfit(r, "B", "7PM").viewers).toBe(30);
   });
-  it("sample nights all sum to 100 in multiples of 5", () => {
+  it("default nights: 7 rounds, every slot sums to 100 in whole percents", () => {
+    expect(SAMPLE_NIGHTS).toHaveLength(7);
     for (const n of SAMPLE_NIGHTS)
       for (const s of SLOT_CODES) {
         const vals = GENRE_CODES.map((g) => n.ratings[s][g]);
         expect(vals.reduce((a, b) => a + b, 0)).toBe(100);
-        expect(vals.every((v) => v % 5 === 0)).toBe(true);
+        expect(vals.every((v) => Number.isInteger(v) && v >= 0)).toBe(true);
       }
+  });
+});
+
+describe("default nights match the balanced viewership sheet", () => {
+  it("practice = sheet Night 1, Round 1 = Night 2, Round 6 = Night 7", () => {
+    expect(SAMPLE_NIGHTS[0].ratings["7PM"]).toEqual({ NEWS: 24, REALITY: 19, COMEDY: 17, SPORTS: 15, CRIME: 14, DOCU: 11 });
+    expect(SAMPLE_NIGHTS[1].ratings["7PM"]).toEqual({ NEWS: 11, REALITY: 24, COMEDY: 19, SPORTS: 17, CRIME: 15, DOCU: 14 });
+    expect(SAMPLE_NIGHTS[3].ratings["9PM"]).toEqual({ NEWS: 14, REALITY: 11, COMEDY: 23, SPORTS: 19, CRIME: 18, DOCU: 15 });
+    expect(SAMPLE_NIGHTS[4].ratings["8PM"]).toEqual({ NEWS: 16, REALITY: 13, COMEDY: 11, SPORTS: 22, CRIME: 20, DOCU: 18 });
+    expect(SAMPLE_NIGHTS[6].ratings["10PM"]).toEqual({ NEWS: 20, REALITY: 18, COMEDY: 17, SPORTS: 13, CRIME: 11, DOCU: 21 });
+  });
+  it("scores cleanly with whole-percent shares (24% of 120 = 28.8 viewers)", () => {
+    const r = scoreRound({
+      slotConfig: cfg, ratings: SAMPLE_NIGHTS[0].ratings, attackCost: 12, teamIds: ["A"],
+      plans: [plan("A", { "7PM": ["NEWS", 0] })],
+    });
+    expect(r.slotResults.find((x) => x.teamId === "A" && x.slot === "7PM")!.viewers).toBe(28.8);
   });
 });

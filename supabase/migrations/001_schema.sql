@@ -108,7 +108,7 @@ create table if not exists ratings (
   round_id uuid not null references rounds(id) on delete cascade,
   slot_code text not null references slots(code),
   genre_code text not null references genres(code),
-  pct int not null check (pct between 0 and 100 and pct % 5 = 0),
+  pct int not null check (pct between 0 and 100),
   primary key (round_id, slot_code, genre_code)
 );
 

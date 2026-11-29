@@ -135,7 +135,7 @@ export function ratingsProblem(r: Ratings): string | null {
     const vals = GENRE_CODES.map((g) => r[s]?.[g] ?? 0);
     const sum = vals.reduce((a, b) => a + b, 0);
     if (sum !== 100) return `${s} adds up to ${sum}%, not 100%.`;
-    if (vals.some((v) => v % 5 !== 0 || v < 0)) return `${s} has a value that isn't a multiple of 5%.`;
+    if (vals.some((v) => !Number.isInteger(v) || v < 0)) return `${s} has a value that isn't a whole percent.`;
   }
   return null;
 }

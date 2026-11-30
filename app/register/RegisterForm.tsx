@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkTeamName, registerTeam, type StudentHit } from "@/actions/public";
 import { StudentPicker } from "@/components/StudentPicker";
-import { Button, Field, InputSpinner, Notice, cx } from "@/components/ui";
+import { Button, InputSpinner, Notice, cx } from "@/components/ui";
 
 function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
   return (
@@ -43,7 +43,7 @@ export default function RegisterForm() {
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!canSubmit || !me) return;
@@ -71,12 +71,8 @@ export default function RegisterForm() {
         <p className="mt-1.5 text-xs text-ink-400">Teams are 1 or 2 players. Your teammate doesn&apos;t register.</p>
       </Step>
 
-      <Step n={3} title="Channel name" done={nameState === "available"}>
-        <Field
-          label="Team name"
-          error={nameState === "taken" ? "Taken. Try another." : nameState === "invalid" && name.trim().length >= 3 ? "Letters, numbers, spaces, - and _ only (3 to 24)." : null}
-          hint={nameState === "available" ? <span className="text-up">Available</span> : nameState === "checking" ? "Checking availability…" : "3 to 24 characters"}
-        >
+      <Step n={3} title="Team (channel) name" done={nameState === "available"}>
+        <div>
           <div className="relative">
             <input className="field pr-10" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Prime Time" autoComplete="off" />
             <InputSpinner show={nameState === "checking"} label="Checking name" />
@@ -86,12 +82,15 @@ export default function RegisterForm() {
               </span>
             ) : null}
           </div>
-        </Field>
+          <p className={cx("mt-1.5 text-xs", nameState === "taken" || (nameState === "invalid" && name.trim().length >= 3) ? "text-down" : nameState === "available" ? "text-up" : "text-ink-400")}>
+            {nameState === "taken" ? "Taken. Try another." : nameState === "invalid" && name.trim().length >= 3 ? "Letters, numbers, spaces, - and _ only (3 to 24)." : nameState === "available" ? "Available" : nameState === "checking" ? "Checking availability…" : "3 to 24 characters"}
+          </p>
+        </div>
       </Step>
 
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div>
-        <Button type="submit" variant="primary" className="h-13 w-full text-base" disabled={!canSubmit} loading={busy}>
+        <Button type="submit" variant="primary" className="h-12 w-full text-base" disabled={!canSubmit} loading={busy}>
           Register &amp; play on this laptop
         </Button>
         <p className="mt-2 text-center text-xs text-ink-400">Your team plays from this browser. Keep it open on the day.</p>

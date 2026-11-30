@@ -42,10 +42,9 @@ async function RegisterPane() {
     <EntryPane
       register={
         <div>
-          <div className="label text-amber">New team</div>
-          <h2 className="display mt-1 text-5xl">Register as team leader</h2>
-          <p className="mt-2 text-sm text-ink-400">One person per team registers, on the laptop the team will play from.</p>
-          <div className="mt-6">
+          <h2 className="display text-4xl xl:text-5xl">Register as team leader</h2>
+          <p className="mt-1.5 text-sm text-ink-400">One person per team registers, on the laptop the team will play from.</p>
+          <div className="mt-5">
             {problem ? <Notice tone="error">{problem}</Notice> : open ? <RegisterForm /> : <Notice tone="warn">Registration is closed right now. Already have a team? Use &ldquo;Already registered&rdquo; above.</Notice>}
           </div>
         </div>
@@ -100,8 +99,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="flex items-center justify-center bg-ink-900/50 px-5 py-10 sm:px-10 lg:overflow-y-auto">
-          <RegisterPane />
+        <section className="flex flex-col bg-ink-900/50 px-5 py-8 sm:px-10 lg:overflow-y-auto lg:py-6">
+          {/* m-auto centres when it fits and scrolls from the top when it doesn't (items-center would clip the top) */}
+          <div className="m-auto flex w-full justify-center">
+            <RegisterPane />
+          </div>
         </section>
       </div>
 

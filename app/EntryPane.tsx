@@ -10,7 +10,7 @@ export function EntryPane({ register }: { register: ReactNode }) {
   const [tab, setTab] = useState<"register" | "resume">("register");
   return (
     <div className="w-full max-w-md">
-      <div className="mb-6 grid grid-cols-2 rounded-md border border-ink-700 bg-ink-900 p-1 text-sm">
+      <div className="mb-5 grid grid-cols-2 rounded-md border border-ink-700 bg-ink-900 p-1 text-sm">
         {([["register", "New team"], ["resume", "Already registered"]] as const).map(([k, l]) => (
           <button
             key={k}
@@ -50,12 +50,11 @@ function ResumeForm() {
 
   return (
     <div className="animate-rise">
-      <div className="label text-amber">Team leader</div>
-      <h2 className="display mt-1 text-5xl">Resume your team</h2>
-      <p className="mt-2 text-sm text-ink-400">
+      <h2 className="display text-4xl xl:text-5xl">Resume your team</h2>
+      <p className="mt-1.5 text-sm text-ink-400">
         New laptop, or the browser was cleared? Sign back in here. If your team is already in a game, you go straight back to it. No game code needed.
       </p>
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <form onSubmit={submit} className="mt-5 space-y-4">
         <Field label="Team name">
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" placeholder="Your team's name" required />
         </Field>

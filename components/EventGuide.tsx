@@ -75,7 +75,7 @@ const BEFORE: Step[] = [
     title: "Register your team",
     body: (
       <>
-        <p>The team leader registers on the laptop you&apos;ll play from. That&apos;s it: no passwords, no codes.</p>
+        <p>The team leader registers on the laptop you&apos;ll play from. No passwords to remember.</p>
         <Bullets
           items={[
             <>Teams are {b("1 or 2 players")}. Add your teammate while registering.</>,
@@ -88,7 +88,7 @@ const BEFORE: Step[] = [
   {
     when: "On the day",
     title: "Open your laptop",
-    body: <p>Open the site on the same laptop and you&apos;re in. When the host starts the game, your team appears on the big screen.</p>,
+    body: <p>Open the site on the same laptop and type the {b("6-character game code")} shown on the big screen. Your team appears on the screen.</p>,
   },
   {
     when: "Warm-up",

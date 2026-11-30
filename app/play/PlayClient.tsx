@@ -31,13 +31,15 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
   useEffect(() => {
     if (res && !res.ok && res.error === "LOGGED_OUT") router.replace("/");
-  }, [res, router]);
+    if (s && !s.joined && s.waiting === "needs_code") router.replace("/join");
+  }, [res, s, router]);
   useEffect(() => setGameId(view?.game.id ?? null), [view?.game.id]);
   useEffect(() => setFast(view?.state.phase === "deciding"), [view?.state.phase]);
 
   if (s && !s.joined) {
     const msg = {
-      no_game: { title: "Waiting for the host", body: "You're registered. This screen joins the game by itself as soon as the host opens it. Keep this tab open." },
+      no_game: { title: "Waiting for the host", body: "You're registered. When the host opens the game, you'll be asked for the code on the big screen. Keep this tab open." },
+      needs_code: { title: "Enter the game code", body: "Taking you to the code screen…" },
       started: { title: "The game has started", body: "Joining closed when Round 1 began. Ask an organiser to add your team." },
       inactive: { title: "Team paused", body: "An organiser has paused your team. Ask them if this is a mistake." },
     }[s.waiting ?? "no_game"];

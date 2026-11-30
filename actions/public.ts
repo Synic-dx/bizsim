@@ -1,8 +1,8 @@
 "use server";
 
 import { db, must } from "@/lib/supabase";
-import { signInTeam } from "@/lib/session";
-import { getLiveGame, getState, standings, attackLog, getGameTeams } from "@/lib/game";
+import { getTeamId, signInTeam } from "@/lib/session";
+import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, touchGame, writeStartRows } from "@/lib/game";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
@@ -63,6 +63,35 @@ export async function login(name: string, passcode: string): Promise<Result<{ ne
     const err = await signInTeam(name, passcode);
     if (err) return { ok: false, error: err };
     return { ok: true, data: { next: "/play" } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function previewGame(code: string): Promise<Result<{ name: string }>> {
+  const clean = code.trim().toUpperCase();
+  if (clean.length !== 6) return { ok: false, error: "Game codes are 6 characters." };
+  const live = await getLiveGame();
+  const g = await getGameByCode(clean);
+  if (!g) return { ok: false, error: live ? "No game with that code." : "No game is open right now, check with the host." };
+  if (g.status === "draft") return { ok: false, error: "No game is open right now, check with the host." };
+  if (g.status === "running") return { ok: false, error: "This game has already started, ask an admin." };
+  if (g.status === "finished") return { ok: false, error: "That game has finished." };
+  return { ok: true, data: { name: g.name } };
+}
+
+export async function joinGame(code: string): Promise<Result<{ name: string }>> {
+  try {
+    const teamId = await getTeamId();
+    if (!teamId) return { ok: false, error: "Register your team on this laptop first." };
+    const p = await previewGame(code);
+    if (!p.ok) return p;
+    const g = (await getGameByCode(code))!;
+    const { data: already } = await db().from("game_teams").select("team_id").eq("game_id", g.id).eq("team_id", teamId).maybeSingle();
+    if (!already) must(await db().from("game_teams").insert({ game_id: g.id, team_id: teamId }));
+    await writeStartRows(g, [teamId]);
+    await touchGame(g.id); // lobby + big screen show the new team at once
+    return { ok: true, data: { name: g.name } };
   } catch (e) {
     return fail(e);
   }

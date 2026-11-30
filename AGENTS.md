@@ -71,6 +71,9 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 - `components/useLive.ts`:
   - `useLive(fetcher, {gameId, fast, fastMs, slowMs})` subscribes to Realtime `postgres_changes` on `game_state` (filtered by game). It refetches with a queued "again" flag, so no update is dropped, and polls as a safety net (1.5 s fast/when Realtime is down, ~4 s otherwise). It also refreshes on focus, online and visibility.
   - `feed(kind, params)` does a GET to `/api/live/[kind]` (`app/api/live/[kind]/route.ts`). The kinds are `me`, `screen`, `control`, `leaderboards` and `public-leaderboard`. **Live polling uses plain GETs, not server actions**, because server actions run one at a time per browser and made real clicks wait behind polls.
+  - It also runs a **1-second version check**: it reads `game_state.updated_at` directly from Supabase with the anon key (read-only policy) and refetches immediately when it changes. This covers dropped Realtime events. It returns `syncing`, `lastSync` and `realtime` for `components/SyncButton.tsx`, the small spinning refresh button at the top right of the team page, big screen and admin Live.
+  - **Team writes** (save plan, lock in) go through `POST /api/team/[action]` (`save`, `ready`), not server actions. Server-action ids change with every deploy, which left open pages stuck on "Connection lost. Retrying…" after a mid-game deploy. Keep live-path calls on fixed URLs.
+  - `PlayClient` keeps the last good state when a refresh fails, so the plan editor never unmounts. `PlanEditor` stores `{draft, base, dirty}` in localStorage; unsaved edits win over the server copy after a refresh or reload unless a teammate saved something newer.
   - `useAutoReload(gameId, load)` is used by the admin Teams and Results pages. It skips the reload while an input is focused.
 
 ## Auth & sessions

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
 import { ColorBars } from "./ui";
 import { cx } from "@/lib/cx";
-import { DEFAULT_RULES, FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, PARTNERS, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode } from "@/lib/constants";
+import { DEFAULT_RULES, FAVOURITE_BONUS, FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, PARTNERS, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode } from "@/lib/constants";
 
 const cfg = DEFAULT_RULES.slot_config;
 
@@ -105,7 +105,7 @@ const ROUND: Step[] = [
     body: (
       <>
         <p>
-          A few events appear: a big match, breaking news, a viral show. On a {b("normal night")} every genre gets {b("15%")} of a slot&apos;s viewers and the slot&apos;s favourite gets {b("25%")} (7 PM News, 8 PM Sports, 9 PM Crime, 10 PM Docu). Events push genres up or down from there: a big event can add 20 points. {b("The exact numbers stay hidden until the round locks")}. Watch the times: an event at 9 PM only moves 9 PM. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
+          A few events appear: a big match, breaking news, a viral show. On a {b("normal night")} every genre gets {b("15%")} of a slot&apos;s viewers, and being the slot&apos;s favourite gives a genre an extra {b("+10")} (7 PM News, 8 PM Sports, 9 PM Crime, 10 PM Docu). The events change the numbers from there: a big event can add 20 points. {b("The exact numbers stay hidden until the round locks")}. Watch the times: an event at 9 PM only moves 9 PM. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
           cost more:
         </p>
         <Table
@@ -317,10 +317,10 @@ function HowViewersChoose() {
           <div className="label text-amber">Step 1 · remember this</div>
           <h3 className="display mt-1 text-3xl">A normal night</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-300">
-            Every slot has a {b("favourite genre")} that gets {b(`${FAVOURITE_SHARE}%`)} of its viewers. Every other genre gets {b(`${NORMAL_SHARE}%`)}. This is your starting guess every round.
+            On a normal night {b(`every genre gets ${NORMAL_SHARE}%`)} of a slot&apos;s viewers. Each slot also has a {b("favourite genre")} that gets an extra {b(`+${FAVOURITE_BONUS}`)}, so {FAVOURITE_SHARE}% in total. This is your starting guess every round.
           </p>
           <Table
-            head={["Slot", "Viewers", "Show cost", `Favourite (${FAVOURITE_SHARE}%)`, `Others (${NORMAL_SHARE}% each)`]}
+            head={["Slot", "Viewers", "Show cost", `Favourite (${NORMAL_SHARE} + ${FAVOURITE_BONUS} = ${FAVOURITE_SHARE}%)`, `Others (${NORMAL_SHARE}% each)`]}
             align={["l", "r", "r", "l", "r"]}
             rows={SLOT_CODES.map((s) => [
               SLOT_LABEL[s],
@@ -571,7 +571,7 @@ export function EventGuide() {
             <Bullets
               items={[
                 <>Start with {b("₹200 Cr")}. Every viewer pays {b("₹1 Cr")}.</>,
-                <>Normal night: every genre 15%, slot favourite 25% (7 News · 8 Sports · 9 Crime · 10 Docu). Adjust for what&apos;s going on; real shares shown after the lock.</>,
+                <>Normal night: every genre 15%, the slot&apos;s favourite gets +10 (7 News · 8 Sports · 9 Crime · 10 Docu). The events change it from there; real shares shown after the lock.</>,
                 <>Pick a show for each slot, with {b("at least 2 real shows")}. Reruns are free but earn nothing.</>,
                 <>Shows cost ₹{cfg["7PM"].cost} / ₹{cfg["8PM"].cost} / ₹{cfg["9PM"].cost} / ₹{cfg["10PM"].cost} Cr at 7 / 8 / 9 / 10 PM.</>,
                 <>Alone on a genre = all its viewers. Shared = split, mostly by marketing.</>,

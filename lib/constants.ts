@@ -94,10 +94,12 @@ export function splitEvents(headline: string | null | undefined): string[] {
 
 /**
  * The "normal night" players estimate from (public, easy to remember):
- * every genre 15%, and each slot's favourite genre 25%. Events move shares up or down from here.
+ * every genre 15%, and each slot's favourite genre gets +10 on top (25%). Events move shares up or down from here.
  */
 export const NORMAL_SHARE = 15;
-export const FAVOURITE_SHARE = 25;
+/** A slot's favourite genre gets this many extra points on a normal night (15 + 10 = 25%). */
+export const FAVOURITE_BONUS = 10;
+export const FAVOURITE_SHARE = NORMAL_SHARE + FAVOURITE_BONUS;
 export const SLOT_FAVOURITE: Record<SlotCode, GenreCode> = { "7PM": "NEWS", "8PM": "SPORTS", "9PM": "CRIME", "10PM": "DOCU" };
 export const normalNight = (): Ratings =>
   Object.fromEntries(

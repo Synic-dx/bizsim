@@ -1,6 +1,6 @@
 "use client";
 
-import { FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, SLOT_CODES, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
+import { FAVOURITE_BONUS, GENRES, GENRE_CODES, NORMAL_SHARE, SLOT_CODES, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
 import type { RevealSlot, StandingRow } from "@/lib/game";
 import { Channel, CountUp, Money, cx, fmt } from "./ui";
 
@@ -59,7 +59,7 @@ export function SharesTable({ ratings, size = "md", current, title = "Tonight's 
     <div className="panel overflow-x-auto">
       <div className={cx("flex flex-wrap items-baseline justify-between gap-x-3 border-b border-ink-700/70", xl ? "px-5 py-3" : "px-3 py-2")}>
         <span className={cx("label text-amber", xl && "text-base")}>{title}</span>
-        <span className={cx("label", xl && "text-sm")}>normal night: {NORMAL_SHARE}% · favourite {FAVOURITE_SHARE}%</span>
+        <span className={cx("label", xl && "text-sm")}>normal night: {NORMAL_SHARE}% each · favourite +{FAVOURITE_BONUS}</span>
       </div>
       <table className={cx("w-full text-center", xl ? "text-xl lg:text-2xl" : "text-xs sm:text-sm")}>
         <thead>

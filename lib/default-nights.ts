@@ -6,7 +6,7 @@
  * (No `import "server-only"` here only because the unit tests import it directly.)
  *
  * How the shares are made: start from the public "normal night" (every genre 15%, the
- * slot's favourite 25%); each event nudges genres up or down in round numbers (in every
+ * slot's favourite +10, i.e. 25%); each event nudges genres up or down in round numbers (in every
  * slot, or only in the slots it names). Nudges are zero-sum, so the result is exact; the
  * clamp + normalise step below only matters for hand-made data that doesn't add up.
  */
@@ -22,7 +22,7 @@ function nudge(f: Flash, s: SlotCode, g: GenreCode) {
   return (f.effects?.[g] ?? 0) + (f.at?.[s]?.[g] ?? 0);
 }
 
-/** A normal night (public): every genre 15%, each slot's favourite 25%. */
+/** A normal night (public): every genre 15%, each slot's favourite +10 (25%). */
 const BASE = normalNight();
 
 /**

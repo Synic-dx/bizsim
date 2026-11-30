@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FAVOURITE_SHARE, GENRES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL } from "@/lib/constants";
+import { FAVOURITE_BONUS, GENRES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL } from "@/lib/constants";
 import type { PastNight } from "@/lib/view";
 import { SharesTable } from "./game";
 import { cx } from "./ui";
@@ -90,7 +90,7 @@ export function Favourites({ size = "md", note = true }: { size?: Size; note?: b
       </div>
       {note ? (
         <p className={cx("mt-1 text-ink-400", xl ? "text-lg" : "text-xs")}>
-          Normal night: favourite {FAVOURITE_SHARE}%, every other genre {NORMAL_SHARE}%. Tonight&apos;s news pushes genres up or down from there.
+          Normal night: every genre gets {NORMAL_SHARE}%, the slot&apos;s favourite gets +{FAVOURITE_BONUS}. Tonight&apos;s news changes the numbers from there.
         </p>
       ) : null}
     </div>

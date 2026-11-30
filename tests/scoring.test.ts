@@ -186,9 +186,12 @@ describe("default nights follow what's going on", () => {
       expect(moved.size).toBeGreaterThanOrEqual(4);
     }
   });
+  it("every night has 1 or 2 themes", () => {
+    for (const n of NIGHTS) expect(n.flashes.length === 1 || n.flashes.length === 2).toBe(true);
+  });
   it("the genre an event boosts gains share versus an ordinary night", () => {
-    // round 2: World Cup final at 8 PM puts Sports on top in prime time
+    // round 2: World Cup final puts Sports on top in every slot
     const r = SAMPLE_NIGHTS[2].ratings;
-    for (const s of ["8PM", "9PM"] as const) expect(r[s].SPORTS).toBe(Math.max(...GENRE_CODES.map((g) => r[s][g])));
+    for (const s of SLOT_CODES) expect(r[s].SPORTS).toBe(Math.max(...GENRE_CODES.map((g) => r[s][g])));
   });
 });

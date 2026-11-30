@@ -136,7 +136,7 @@ const ROUND: Step[] = [
     title: "Market your shows",
     body: (
       <>
-        <p>Spend up to {b("₹40 Cr per slot")} to win a bigger share of a genre you&apos;re sharing.</p>
+        <p>Spend {b(`₹0 to ₹${DEFAULT_RULES.marketing_cap} Cr per slot`)} to win a bigger share of a genre you&apos;re sharing.</p>
         <div className="mt-4 flex h-10 overflow-hidden rounded text-xs font-semibold">
           <div className="grid w-1/3 place-items-center bg-ink-600">⅓ split equally</div>
           <div className="grid w-2/3 place-items-center text-ink-950" style={{ background: "var(--g-news)" }}>⅔ split by marketing spend</div>
@@ -575,7 +575,7 @@ export function EventGuide() {
                 <>Pick a show for each slot, with {b("at least 2 real shows")}. Reruns are free but earn nothing.</>,
                 <>Shows cost ₹{cfg["7PM"].cost} / ₹{cfg["8PM"].cost} / ₹{cfg["9PM"].cost} / ₹{cfg["10PM"].cost} Cr at 7 / 8 / 9 / 10 PM.</>,
                 <>Alone on a genre = all its viewers. Shared = split, mostly by marketing.</>,
-                <>Marketing: up to ₹40 Cr per slot. Attack: ₹12 Cr, halves one rival&apos;s slot, once a round.</>,
+                <>Marketing: ₹0 to ₹{DEFAULT_RULES.marketing_cap} Cr per slot. Attack: ₹12 Cr, halves one rival&apos;s slot, once a round.</>,
                 <>3 minutes to decide. No talking to other teams while the timer runs.</>,
               ]}
             />

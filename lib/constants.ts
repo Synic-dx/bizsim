@@ -33,7 +33,7 @@ export interface Rules {
 
 export const DEFAULT_RULES: Rules = {
   start_cash: 200,
-  marketing_cap: 40,
+  marketing_cap: 20,
   attack_cost: 12,
   min_real_shows: 2,
   decide_seconds: 180,

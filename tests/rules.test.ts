@@ -28,7 +28,7 @@ describe("validatePlan", () => {
   });
   it("rejects marketing over the cap or fractional", () => {
     const p = draft();
-    p.slots["7PM"].marketing = 41;
+    p.slots["7PM"].marketing = 21;
     expect(validatePlan(p, ctx)).toMatch(/whole number/);
     p.slots["7PM"].marketing = 0.5;
     expect(validatePlan(p, ctx)).toMatch(/whole number/);
@@ -40,11 +40,11 @@ describe("validatePlan", () => {
   });
   it("blocks spending more than your cash", () => {
     const p = draft();
-    p.slots["8PM"] = { genre: "SPORTS", marketing: 40 };
-    p.slots["9PM"] = { genre: "CRIME", marketing: 40 };
+    p.slots["8PM"] = { genre: "SPORTS", marketing: 20 };
+    p.slots["9PM"] = { genre: "CRIME", marketing: 20 };
     p.attack = { teamId: "R1", slot: "8PM" };
-    expect(planCost(p, DEFAULT_RULES)).toBe(8 + 3 + 70 + 60 + 12);
-    expect(validatePlan(p, { ...ctx, cash: 150 })).toMatch(/only have/);
+    expect(planCost(p, DEFAULT_RULES)).toBe(8 + 3 + 50 + 40 + 12);
+    expect(validatePlan(p, { ...ctx, cash: 100 })).toMatch(/only have/);
   });
   it("blocks attacking yourself or an unknown team", () => {
     const p = draft();

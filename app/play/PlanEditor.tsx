@@ -16,8 +16,20 @@ function emptyDraft(): PlanDraft {
 
 export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: PublicView; teamId: string; cash: number; serverPlan: MyPlan | null }) {
   const { rules, ratings } = view;
-  const [draft, setDraft] = useState<PlanDraft>(() => (serverPlan ? { slots: serverPlan.slots, attack: serverPlan.attack } : emptyDraft()));
+  // Unsaved edits also live in this browser, so a refresh or a dropped connection never loses them.
+  const localKey = `plan-draft-${view.game.id}-${view.state.round_no}`;
+  const [draft, setDraft] = useState<PlanDraft>(() => {
+    if (serverPlan) return { slots: serverPlan.slots, attack: serverPlan.attack };
+    try {
+      const local = typeof window !== "undefined" ? localStorage.getItem(localKey) : null;
+      if (local) return JSON.parse(local) as PlanDraft;
+    } catch {}
+    return emptyDraft();
+  });
   const [status, setStatus] = useState<Status>(serverPlan ? { kind: "saved" } : { kind: "idle" });
+  const latest = useRef(draft);
+  latest.current = draft;
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
   const known = useRef(serverPlan?.version ?? 0);
   const pending = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,6 +64,8 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
   }, [serverPlan]);
 
   const save = async (p: PlanDraft) => {
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+      if (retry.current) { clearTimeout(retry.current); retry.current = null; }
       const err = validatePlan(p, ctx);
       if (err) {
         pending.current = false;
@@ -59,7 +73,16 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
         return;
       }
       setStatus({ kind: "saving" });
-      const res = await savePlan(p);
+      let res: Awaited<ReturnType<typeof savePlan>>;
+      try {
+        res = await savePlan(p);
+      } catch {
+        // network blip: keep it pending and try again shortly with the newest draft
+        setStatus({ kind: "error", msg: "Connection lost. Retrying…" });
+        retry.current = setTimeout(() => save(latest.current), 2000);
+        return;
+      }
+      if (p !== latest.current) return; // a newer edit is already on its way
       pending.current = false;
       if (res.ok) {
         known.current = res.data.version;
@@ -70,23 +93,49 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
       }
   };
 
+  // Restored a local draft that never reached the server: save it now.
+  useEffect(() => {
+    if (!serverPlan && !validatePlan(latest.current, ctx)) { pending.current = true; save(latest.current); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Save right away when the tab is hidden or closed, and in the last seconds before the timer ends.
+  useEffect(() => {
+    const flush = () => { if (pending.current) save(latest.current); };
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    const skew = view.serverNow - Date.now();
+    const t = setInterval(() => {
+      const ends = view.state.timer_ends_at ? Date.parse(view.state.timer_ends_at) : null;
+      if (ends && ends - (Date.now() + skew) < 4000) flush();
+    }, 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      clearInterval(t);
+    };
+  });
+
   const update = (fn: (d: PlanDraft) => PlanDraft) => {
     if (ready) return;
     const next = fn(structuredClone(draft));
     setDraft(next);
+    latest.current = next;
+    try { localStorage.setItem(localKey, JSON.stringify(next)); } catch {}
     pending.current = true;
     setStatus({ kind: "saving" });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => save(next), 600);
   };
 
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); if (retry.current) clearTimeout(retry.current); }, []);
 
   const spend = planCost(draft, rules);
   const left = Math.round((cash - spend) * 10) / 10;
   const liveErr = validatePlan(draft, ctx);
   const bad = !ready && (status.kind === "invalid" || status.kind === "error" || (!!liveErr && status.kind !== "saving"));
   const canLock = status.kind === "saved" && !liveErr && !pending.current;
+  const hasSaved = known.current > 0;
 
   return (
     <div className="space-y-3 pb-36">
@@ -96,6 +145,14 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
           <div>
             <div className="font-semibold text-up">Done. OK to lock.</div>
             <div className="text-sm text-ink-300">You told the host you&apos;re finished. Unlock to change anything before time runs out.</div>
+          </div>
+        </div>
+      ) : canLock ? (
+        <div className="panel animate-pop flex items-center gap-3 border-amber/50 bg-amber/[0.07] p-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-amber text-lg font-bold text-amber">✓</span>
+          <div>
+            <div className="font-semibold text-amber">Plan saved. Ready to lock.</div>
+            <div className="text-sm text-ink-300">This plan airs if time runs out. When your team agrees, press &ldquo;We&rsquo;re done&rdquo; below.</div>
           </div>
         </div>
       ) : null}
@@ -178,10 +235,15 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
             <span>Spend <b className="font-semibold"><Money value={spend} /></b></span>
             <span>Cash left <b className={cx("font-semibold", left < 0 && "text-down")}><Money value={left} /></b></span>
             <span className={cx("flex items-center gap-1.5 font-semibold", ready || status.kind === "saved" ? "text-up" : bad ? "text-down" : "text-ink-300")}>
-              {ready ? "Done ✓" : status.kind === "saving" ? "Saving…" : status.kind === "saved" && !liveErr ? "Saved ✓" : bad ? "Not saved" : "Not saved yet"}
+              {ready ? "Done ✓" : status.kind === "saving" ? "Autosaving…" : status.kind === "saved" && !liveErr ? "Autosaved ✓" : bad ? (hasSaved ? "Change not saved" : "Not saved") : "Not saved yet"}
             </span>
           </div>
-          {bad && (status.msg || liveErr) ? <div className="mt-1 text-xs text-down">{status.msg ?? liveErr}</div> : null}
+          {bad && (status.msg || liveErr) ? (
+            <div className="mt-1 text-xs text-down">
+              {status.msg ?? liveErr}
+              {hasSaved && status.kind !== "error" ? <span className="text-ink-300"> Your last saved plan still counts.</span> : null}
+            </div>
+          ) : null}
           {readyErr ? <div className="mt-1 text-xs text-down">{readyErr}</div> : null}
           <div className="mt-2.5">
             {ready ? (
@@ -189,7 +251,7 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
                 Not done yet, unlock
               </Button>
             ) : (
-              <Button variant="primary" className="h-11 w-full" loading={readyBusy} disabled={!canLock} onClick={() => toggleReady(true)}>
+              <Button variant="primary" className={cx("h-11 w-full", canLock && "shadow-[0_0_0_3px_rgba(255,190,80,.35)]")} loading={readyBusy} disabled={!canLock} onClick={() => toggleReady(true)}>
                 {canLock ? "We’re done, OK to lock" : status.kind === "saving" ? "Saving…" : "Finish a valid plan first"}
               </Button>
             )}

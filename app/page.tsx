@@ -6,6 +6,7 @@ import { getTeamId } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import { registrationOpen } from "@/actions/public";
 import RegisterForm from "./register/RegisterForm";
+import { EntryPane } from "./EntryPane";
 
 export const dynamic = "force-dynamic";
 
@@ -32,20 +33,24 @@ async function RegisterPane() {
         <h2 className="display mt-1 text-5xl">{team.name}</h2>
         {team.leader ? <p className="mt-2 text-sm text-ink-400">Team leader: {team.leader}</p> : null}
         <Link href="/play" className="key key-primary mt-6 h-13 w-full text-base">Go to your channel →</Link>
-        <p className="mt-3 text-center text-xs text-ink-400">You play from this browser. No login needed.</p>
+        <p className="mt-3 text-center text-xs text-ink-400">You play from this browser. On another laptop, use &ldquo;Already registered&rdquo; with the leader&apos;s roll number.</p>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-md">
-      <div className="label text-amber">New team</div>
-      <h2 className="display mt-1 text-5xl">Register as team leader</h2>
-      <p className="mt-2 text-sm text-ink-400">One person per team registers, on the laptop the team will play from.</p>
-      <div className="mt-6">
-        {problem ? <Notice tone="error">{problem}</Notice> : open ? <RegisterForm /> : <Notice tone="warn">Registration is closed right now. Ask an organiser if you still need a team.</Notice>}
-      </div>
-    </div>
+    <EntryPane
+      register={
+        <div>
+          <div className="label text-amber">New team</div>
+          <h2 className="display mt-1 text-5xl">Register as team leader</h2>
+          <p className="mt-2 text-sm text-ink-400">One person per team registers, on the laptop the team will play from.</p>
+          <div className="mt-6">
+            {problem ? <Notice tone="error">{problem}</Notice> : open ? <RegisterForm /> : <Notice tone="warn">Registration is closed right now. Already have a team? Use &ldquo;Already registered&rdquo; above.</Notice>}
+          </div>
+        </div>
+      }
+    />
   );
 }
 

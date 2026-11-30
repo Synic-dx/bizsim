@@ -56,6 +56,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
     Credentials({
+      id: "leader",
+      name: "Team leader",
+      credentials: { name: { label: "Team name" }, roll: { label: "Leader's roll number" } },
+      // Resume on any laptop: team name + the leader's roll number (lockout in resume_team).
+      authorize: async (c) => {
+        const name = String(c?.name ?? "");
+        const roll = String(c?.roll ?? "");
+        if (!name.trim() || !roll.trim()) throw new LoginError("Enter your team name and your roll number.");
+        const { data, error } = await db().rpc("resume_team", { p_name: name, p_roll: roll });
+        if (error) throw new LoginError(error.message);
+        const res = data as { ok: boolean; team_id?: string; name?: string; error?: string };
+        if (!res.ok || !res.team_id) throw new LoginError(res.error ?? "Could not sign in.");
+        return { id: res.team_id, name: res.name ?? name.trim(), role: "team" };
+      },
+    }),
+    Credentials({
       id: "admin",
       name: "Admin",
       credentials: { password: { label: "Admin password", type: "password" } },

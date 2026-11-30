@@ -1,7 +1,7 @@
 "use server";
 
 import { db, must } from "@/lib/supabase";
-import { getTeamId, signInTeam } from "@/lib/session";
+import { getTeamId, signInLeader, signInTeam } from "@/lib/session";
 import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, touchGame, writeStartRows } from "@/lib/game";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -61,6 +61,17 @@ export async function registerTeam(input: { name: string; creatorId: string; mem
 export async function login(name: string, passcode: string): Promise<Result<{ next: "/play" }>> {
   try {
     const err = await signInTeam(name, passcode);
+    if (err) return { ok: false, error: err };
+    return { ok: true, data: { next: "/play" } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Resume as team leader on this laptop. If the team is already in a game, /play continues it (no code needed). */
+export async function resumeAsLeader(name: string, roll: string): Promise<Result<{ next: "/play" }>> {
+  try {
+    const err = await signInLeader(name, roll);
     if (err) return { ok: false, error: err };
     return { ok: true, data: { next: "/play" } };
   } catch (e) {

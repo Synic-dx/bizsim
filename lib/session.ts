@@ -27,6 +27,16 @@ export async function signInTeam(name: string, passcode: string): Promise<string
   }
 }
 
+/** Resume as team leader (team name + leader's roll number). Returns an error message, or null on success. */
+export async function signInLeader(name: string, roll: string): Promise<string | null> {
+  try {
+    await signIn("leader", { name, roll, redirect: false });
+    return null;
+  } catch (e) {
+    return authMessage(e);
+  }
+}
+
 /** Sign an admin in. Returns an error message, or null on success. */
 export async function signInAdmin(password: string): Promise<string | null> {
   try {

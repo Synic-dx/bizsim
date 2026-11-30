@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
 import { PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
-import { AttackLog, Leaderboard, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
+import { AttackLog, Leaderboard, RevealSlotBoard, SharesTable, WhatsGoingOn } from "@/components/game";
 import {
   Channel, Clock, ColorBars, CountUp, Empty, GenreTag, Led, Money, Notice, OnAir, Panel, StaticBurst, cx, fmt, useCountdown,
 } from "@/components/ui";
@@ -115,6 +115,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
         {phase === "revealing" && view.reveal ? (
           <div className="space-y-6">
+            {view.ratings ? <SharesTable ratings={view.ratings} /> : null}
             {[...view.reveal].reverse().map((slot, i) => (
               <div key={slot.slot} className={cx(i > 0 && "opacity-70")}>
                 <RevealSlotBoard slot={slot} highlightTeam={teamId} />
@@ -125,6 +126,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
         {phase === "results" ? (
           <div className="space-y-4">
+            {view.ratings ? <SharesTable ratings={view.ratings} /> : null}
             {me.results ? <ProfitCard r={me.results} cash={me.cash} /> : <Empty title="No results">Results for this round are missing. Ask the host.</Empty>}
             <Standings s={s} teamId={teamId} />
           </div>

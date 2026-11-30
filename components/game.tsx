@@ -52,6 +52,49 @@ export function RatingsGrid({ ratings, rules, spike, size = "md" }: { ratings: R
   );
 }
 
+/** Tonight's real genre shares, compact (slots × genres). Shown once the round is revealed. */
+export function SharesTable({ ratings, size = "md", current }: { ratings: Ratings; size?: "md" | "xl"; current?: number }) {
+  const xl = size === "xl";
+  return (
+    <div className="panel overflow-x-auto">
+      <div className={cx("flex items-baseline justify-between border-b border-ink-700/70", xl ? "px-5 py-3" : "px-3 py-2")}>
+        <span className={cx("label text-amber", xl && "text-base")}>Tonight&apos;s real shares</span>
+        <span className={cx("label", xl && "text-sm")}>normal night: 15% · favourite 25%</span>
+      </div>
+      <table className={cx("w-full text-center", xl ? "text-xl lg:text-2xl" : "text-xs sm:text-sm")}>
+        <thead>
+          <tr className="text-ink-400">
+            <th className={cx("text-left font-medium", xl ? "px-5 py-2" : "px-3 py-1.5")}></th>
+            {GENRE_CODES.map((g) => (
+              <th key={g} className={cx("font-medium", xl ? "px-2 py-2" : "px-1 py-1.5")}>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={cx("shrink-0 rounded-[2px]", xl ? "size-3" : "size-2")} style={{ background: GENRES[g].color }} />
+                  {GENRES[g].short}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {SLOT_CODES.map((s, si) => {
+            const max = Math.max(...GENRE_CODES.map((g) => ratings[s][g]));
+            return (
+              <tr key={s} className={cx("border-t border-ink-700/50", current === si && "bg-amber/10")}>
+                <td className={cx("num whitespace-nowrap text-left text-ink-300", xl ? "px-5 py-2" : "px-3 py-1.5")}>{SLOT_LABEL[s]}</td>
+                {GENRE_CODES.map((g) => (
+                  <td key={g} className={cx("num", xl ? "px-2 py-2" : "px-1 py-1.5", ratings[s][g] === max ? "font-bold text-paper" : "text-ink-400")}>
+                    {ratings[s][g]}%
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ───────────────────────────── reveal ─────────────────────────────
 
 function Crosshair({ className }: { className?: string }) {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
 import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
-import { AttackLog, Leaderboard, Podium, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
+import { AttackLog, Leaderboard, Podium, RevealSlotBoard, SharesTable, WhatsGoingOn } from "@/components/game";
 import { Channel, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
 import { useLive } from "@/components/useLive";
 
@@ -67,6 +67,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
 
         {phase === "revealing" && view.reveal ? (
           <div className="flex flex-1 flex-col">
+            {view.ratings ? <div className="mb-4"><SharesTable ratings={view.ratings} size="xl" current={view.state.reveal_slot} /></div> : null}
             <div className="mb-4 flex flex-wrap gap-2">
               {SLOT_CODES.map((s, i) => (
                 <span key={s} className={cx("display rounded px-3 py-1 text-xl lg:px-4 lg:text-2xl", i === view.state.reveal_slot ? "bg-paper text-ink-950" : i < view.state.reveal_slot ? "bg-ink-700 text-ink-300" : "border border-ink-700 text-ink-600")}>
@@ -79,6 +80,8 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
         ) : null}
 
         {phase === "results" && view.standings ? (
+          <div className="flex flex-1 flex-col gap-6">
+          {view.ratings ? <SharesTable ratings={view.ratings} size="xl" /> : null}
           <div className="grid flex-1 gap-8 lg:grid-cols-[1.7fr_1fr]">
             <div>
               <div className="display mb-4 text-4xl lg:text-6xl">After {rn === 0 ? "practice" : `round ${rn}`}</div>
@@ -88,6 +91,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
               <div className="label mb-3 text-lg">This round&apos;s attacks</div>
               <AttackLog attacks={(view.attacks ?? []).filter((a) => a.round === rn)} size="xl" />
             </div>
+          </div>
           </div>
         ) : null}
 

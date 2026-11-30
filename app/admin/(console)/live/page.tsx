@@ -1,5 +1,6 @@
 "use client";
 
+import { SyncButton } from "@/components/SyncButton";
 import { confirmBox, promptBox } from "@/components/dialogs";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,7 +25,7 @@ export default function LivePage() {
   const [editing, setEditing] = useState<{ teamId: string; name: string } | null>(null);
   const [forcing, setForcing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { data, refresh } = useLive(
+  const { data, refresh, syncing, lastSync, realtime, error: liveErr } = useLive(
     async () => {
       if (!game) return null;
       const r = await feed<Awaited<ReturnType<typeof getLiveControl>>>("control", { game: game.id });
@@ -76,6 +77,7 @@ export default function LivePage() {
           <>
             <a className="key" target="_blank" href={`/screen/${live.game.code}?key=${live.game.screen_key}`}>Open big screen ↗</a>
             <Button onClick={() => setForcing(true)}>Force state…</Button>
+            <SyncButton syncing={syncing} lastSync={lastSync} realtime={realtime} error={liveErr} onRefresh={refresh} />
           </>
         }
       />

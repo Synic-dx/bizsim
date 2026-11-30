@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
@@ -12,18 +12,27 @@ import {
 } from "@/components/ui";
 import { feed, useLive } from "@/components/useLive";
 import PlanEditor from "./PlanEditor";
+import { SyncButton } from "@/components/SyncButton";
 
 export default function PlayClient({ teamId }: { teamId: string }) {
   const router = useRouter();
   const [gameId, setGameId] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
-  const { data, error } = useLive(
+  const { data: fresh, error, refresh, realtime, syncing, lastSync } = useLive(
     async () => {
       const r = await feed<Awaited<ReturnType<typeof getMyState>>>("me");
       return { r, at: Date.now() };
     },
     { gameId, fast, fastMs: 1500, slowMs: 4000 },
   );
+
+  // A failed refresh must never wipe the screen (or the plan being edited): keep the last good state.
+  const lastGood = useRef(fresh);
+  if (fresh?.r.ok) lastGood.current = fresh;
+  const transient = !!fresh && !fresh.r.ok && fresh.r.error !== "LOGGED_OUT" && !!lastGood.current?.r.ok;
+  const data = transient ? lastGood.current : fresh;
+  const syncProblem = error ?? (transient && fresh && !fresh.r.ok ? fresh.r.error : null);
+  const sync = { syncing, lastSync, realtime, error: syncProblem, onRefresh: refresh };
 
   const res = data?.r;
   const s = res?.ok ? res.data : null;
@@ -75,7 +84,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   return (
     <div className="min-h-dvh">
       <StaticBurst k={`${phase}-${rn}-${view.state.reveal_slot}`} />
-      <TopBar name={s.team.name} channel={me.channel} cash={me.cash} practice={rn === 0} phase={phase} />
+      <TopBar name={s.team.name} channel={me.channel} cash={me.cash} practice={rn === 0} phase={phase} sync={sync} />
 
       <main className="mx-auto max-w-2xl px-3 pb-10 pt-3">
         <div className="mb-3 flex items-center justify-between px-1">
@@ -83,7 +92,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
           <span className="label truncate pl-3">{view.game.name}</span>
         </div>
 
-        {error ? <div className="mb-3"><Notice tone="warn">Connection is shaky. Retrying…</Notice></div> : null}
+        {syncProblem ? <div className="mb-3"><Notice tone="warn">Connection is shaky. Retrying… Your choices are kept.</Notice></div> : null}
 
         {phase === "lobby" ? <Lobby s={s} /> : null}
 
@@ -188,7 +197,7 @@ function SlotCosts({ rules }: { rules: NonNullable<MyState["view"]>["rules"] }) 
   );
 }
 
-function TopBar({ name, channel, cash, practice, phase }: { name: string; channel: number; cash: number; practice: boolean; phase: string }) {
+function TopBar({ name, channel, cash, practice, phase, sync }: { name: string; channel: number; cash: number; practice: boolean; phase: string; sync: Parameters<typeof SyncButton>[0] }) {
   return (
     <header className="sticky top-0 z-30 border-b border-ink-700/80 bg-ink-950/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
@@ -206,6 +215,7 @@ function TopBar({ name, channel, cash, practice, phase }: { name: string; channe
               <CountUp value={cash} render={(v) => <Money value={v} />} />
             </div>
           </div>
+          <SyncButton {...sync} />
         </div>
       </div>
     </header>

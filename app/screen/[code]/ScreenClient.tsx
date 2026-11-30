@@ -1,5 +1,6 @@
 "use client";
 
+import { SyncButton } from "@/components/SyncButton";
 import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
 import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
@@ -12,7 +13,7 @@ import { feed, useLive } from "@/components/useLive";
 export default function ScreenClient({ code, screenKey }: { code: string; screenKey: string }) {
   const [gameId, setGameId] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
-  const { data } = useLive(
+  const { data, refresh, syncing, lastSync, realtime, error: liveErr } = useLive(
     async () => ({ r: await feed<Awaited<ReturnType<typeof getScreenState>>>("screen", { code, key: screenKey }), at: Date.now() }),
     { gameId, fast: deciding, fastMs: 1500, slowMs: 4000 },
   );
@@ -41,6 +42,7 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
         <div className="flex items-center gap-4">
           {rn !== null ? <span className="label text-base">{rn === 0 ? "Practice round" : `Round ${rn} of ${TOTAL_ROUNDS}`}</span> : null}
           <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase]} className="text-sm" />
+          <SyncButton syncing={syncing} lastSync={lastSync} realtime={realtime} error={liveErr} onRefresh={refresh} className="opacity-60 hover:opacity-100" />
         </div>
       </header>
 

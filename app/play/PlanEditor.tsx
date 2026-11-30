@@ -1,7 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { savePlan, setReady, type MyPlan } from "@/actions/team";
+import type { MyPlan, savePlan as SavePlanFn, setReady as SetReadyFn } from "@/actions/team";
+
+/** POST to /api/team/<action>. Throws only on network failure (so callers can retry). */
+async function post<T>(action: "save" | "ready", body: unknown): Promise<T> {
+  const r = await fetch(`/api/team/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+  if (r.status >= 500) throw new Error(`Server error (${r.status})`);
+  return (await r.json()) as T;
+}
+const savePlan = (plan: PlanDraft) => post<Awaited<ReturnType<typeof SavePlanFn>>>("save", { plan });
+const setReady = (ready: boolean) => post<Awaited<ReturnType<typeof SetReadyFn>>>("ready", { ready });
+
+/** Unsaved edits kept in this browser: `base` is the server version they were made on top of. */
+type LocalDraft = { draft: PlanDraft; base: number; dirty: boolean };
+function readLocal(key: string): LocalDraft | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    // old format (plain draft, written on every edit): always the latest local edits
+    return v && v.draft ? (v as LocalDraft) : { draft: v as PlanDraft, base: Number.MAX_SAFE_INTEGER, dirty: true };
+  } catch {
+    return null;
+  }
+}
 import { GENRES, GENRE_CODES, SLOT_CODES, SLOT_LABEL, type GenreCode, type SlotCode } from "@/lib/constants";
 import { planCost, validatePlan, type PlanDraft } from "@/lib/rules";
 import { rerunPlan } from "@/lib/scoring";
@@ -18,15 +41,16 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
   const { rules, ratings } = view;
   // Unsaved edits also live in this browser, so a refresh or a dropped connection never loses them.
   const localKey = `plan-draft-${view.game.id}-${view.state.round_no}`;
-  const [draft, setDraft] = useState<PlanDraft>(() => {
-    if (serverPlan) return { slots: serverPlan.slots, attack: serverPlan.attack };
-    try {
-      const local = typeof window !== "undefined" ? localStorage.getItem(localKey) : null;
-      if (local) return JSON.parse(local) as PlanDraft;
-    } catch {}
-    return emptyDraft();
+  // Prefer this browser's unsaved edits over the server copy, unless a teammate saved something newer since.
+  const [restored] = useState<LocalDraft | null>(() => {
+    if (typeof window === "undefined") return null;
+    const l = readLocal(localKey);
+    return l && l.dirty && l.base >= (serverPlan?.version ?? 0) ? l : null;
   });
-  const [status, setStatus] = useState<Status>(serverPlan ? { kind: "saved" } : { kind: "idle" });
+  const [draft, setDraft] = useState<PlanDraft>(() =>
+    restored ? restored.draft : serverPlan ? { slots: serverPlan.slots, attack: serverPlan.attack } : emptyDraft(),
+  );
+  const [status, setStatus] = useState<Status>(restored ? { kind: "saving" } : serverPlan ? { kind: "saved" } : { kind: "idle" });
   const latest = useRef(draft);
   latest.current = draft;
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -76,9 +100,9 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
       let res: Awaited<ReturnType<typeof savePlan>>;
       try {
         res = await savePlan(p);
-      } catch {
+      } catch (e) {
         // network blip: keep it pending and try again shortly with the newest draft
-        setStatus({ kind: "error", msg: "Connection lost. Retrying…" });
+        setStatus({ kind: "error", msg: `Connection lost. Retrying… ${e instanceof Error ? `(${e.message})` : ""}` });
         retry.current = setTimeout(() => save(latest.current), 2000);
         return;
       }
@@ -87,15 +111,16 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
       if (res.ok) {
         known.current = res.data.version;
         setStatus({ kind: "saved" });
+        try { localStorage.setItem(localKey, JSON.stringify({ draft: p, base: res.data.version, dirty: false } satisfies LocalDraft)); } catch {}
       } else {
         if (/locked in/i.test(res.error)) setReadyState(true);
         setStatus({ kind: "error", msg: res.error });
       }
   };
 
-  // Restored a local draft that never reached the server: save it now.
+  // Restored unsaved edits (after a refresh / reload): save them now.
   useEffect(() => {
-    if (!serverPlan && !validatePlan(latest.current, ctx)) { pending.current = true; save(latest.current); }
+    if (restored) { pending.current = true; save(latest.current); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Save right away when the tab is hidden or closed, and in the last seconds before the timer ends.
@@ -121,7 +146,7 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
     const next = fn(structuredClone(draft));
     setDraft(next);
     latest.current = next;
-    try { localStorage.setItem(localKey, JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(localKey, JSON.stringify({ draft: next, base: known.current, dirty: true } satisfies LocalDraft)); } catch {}
     pending.current = true;
     setStatus({ kind: "saving" });
     if (timer.current) clearTimeout(timer.current);

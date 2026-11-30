@@ -63,7 +63,7 @@ describe("nextStep", () => {
     expect(nextStep({ phase: "results", round_no: 3, reveal_slot: 3 }, "running").nextRound).toBe(4);
     expect(nextStep({ phase: "halftime", round_no: 7, reveal_slot: 3 }, "running").nextRound).toBe(8);
     expect(nextStep({ phase: "results", round_no: 6, reveal_slot: 3 }, "running").nextRound).toBe(7);
-    expect(nextStep({ phase: "results", round_no: 14, reveal_slot: 3 }, "running").action).toBe("finish");
+    expect(nextStep({ phase: "results", round_no: 10, reveal_slot: 3 }, "running").action).toBe("finish");
     expect(nextStep({ phase: "revealing", round_no: 2, reveal_slot: 3 }, "running").action).toBe("publish");
   });
 });

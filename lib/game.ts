@@ -1,12 +1,13 @@
 import "server-only";
 import { db, must } from "./supabase";
 import {
-  GENRE_CODES, ROUND_NOS, SAMPLE_NIGHTS, SLOT_CODES, emptyRatings,
+  GENRE_CODES, ROUND_NOS, SLOT_CODES, emptyRatings,
   type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
 } from "./constants";
 import { scoreRound, type TeamPlan } from "./scoring";
 import { nextStep } from "./phase";
 import { rulesOf } from "./rules-client";
+import { DEFAULT_NIGHTS } from "./default-nights";
 
 // ───────────────────────────── types ─────────────────────────────
 
@@ -345,7 +346,7 @@ export async function writeStartRows(game: GameRow, teamIds: string[]) {
 }
 
 /**
- * Write the default nights (lib/constants SAMPLE_NIGHTS) into a game.
+ * Write the default nights (lib/default-nights) into a game.
  * onlyMissing: just create rounds that don't exist yet (never touches edited rounds).
  * Otherwise: reset every round whose ratings haven't been shown.
  */
@@ -355,7 +356,7 @@ export async function ensureDefaultNights(gameId: string, opts: { onlyMissing: b
   for (const n of ROUND_NOS) {
     const existing = rounds.find((r) => r.round_no === n) ?? null;
     if (existing && (opts.onlyMissing || existing.ratings_shown_at)) continue;
-    const night = SAMPLE_NIGHTS[n];
+    const night = DEFAULT_NIGHTS[n];
     const round = existing
       ? (must(await db().from("rounds").update({ headline: night.headline, spike_genre: night.spike }).eq("id", existing.id).select("*").single()) as RoundRow)
       : (must(await db().from("rounds").insert({ game_id: gameId, round_no: n, headline: night.headline, spike_genre: night.spike }).select("*").single()) as RoundRow);

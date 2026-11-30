@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { copyRatings, getGameData, loadSampleNights, saveRoundData } from "@/actions/admin";
 import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
-import { RatingsGrid } from "@/components/game";
+import { RatingsGrid, WhatsGoingOn } from "@/components/game";
 import { Button, Field, Notice, Panel, cx } from "@/components/ui";
-import { GENRES, GENRE_CODES, ROUND_NOS, SLOT_CODES, SLOT_LABEL, emptyRatings, type GenreCode, type Ratings } from "@/lib/constants";
+import { GENRES, GENRE_CODES, ROUND_NOS, SLOT_CODES, SLOT_LABEL, emptyRatings, splitEvents, type GenreCode, type Ratings } from "@/lib/constants";
 import { rulesOf } from "@/lib/rules-client";
 
 type RoundData = { round_no: number; headline: string; spike: GenreCode | null; ratings: Ratings | null; shown: boolean; locked: boolean; published: boolean };
@@ -45,7 +45,7 @@ export default function GameDataPage() {
     <div>
       <PageHead
         title="Game data"
-        sub="Headline and ratings for the practice round and Rounds 1 to 14. Every slot must add up to exactly 100%. New games come with the default nights filled in."
+        sub="For each round: what's going on (teams see this) and the genre shares behind it (hidden until the reveal). Every slot must total exactly 100%. New games come with the default nights filled in."
         right={
           <>
             <Button onClick={async () => { if (confirm("Reset every round that hasn't been shown to the default nights?")) { await run(loadSampleNights(game.id), "Default nights loaded"); load(); } }}>Reset to default nights</Button>
@@ -90,7 +90,9 @@ export default function GameDataPage() {
       <div className="grid gap-4 2xl:grid-cols-[1fr_1fr]">
         <Panel label="Edit" pad>
           <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-            <Field label="Headline"><input className="field" value={headline} onChange={(e) => { setHeadline(e.target.value); setDirty(true); }} placeholder="Cricket World Cup final" /></Field>
+            <Field label="What's going on (one per line)" hint="Teams see these instead of the numbers. Make sure the shares below match them.">
+              <textarea className="field min-h-[110px]" value={headline} onChange={(e) => { setHeadline(e.target.value); setDirty(true); }} placeholder={["Cricket World Cup final tonight", "Stock market crash wipes out savings", "Stand-up special goes viral"].join("\n")} />
+            </Field>
             <Field label="Spiking genre">
               <select className="field" value={spike ?? ""} onChange={(e) => { setSpike((e.target.value || null) as GenreCode | null); setDirty(true); }}>
                 <option value="">None (mixed night)</option>
@@ -164,8 +166,10 @@ export default function GameDataPage() {
           </div>
         </Panel>
 
-        <Panel label="Preview: exactly what teams see" pad>
-          <div className="display mb-3 text-3xl">{headline || "—"}</div>
+        <Panel label="Preview" pad>
+          <div className="label mb-2">What teams see when the round starts</div>
+          <WhatsGoingOn events={splitEvents(headline)} />
+          <div className="label mb-2 mt-5 text-onair">Hidden shares · revealed after the round locks</div>
           <RatingsGrid ratings={grid} rules={rulesOf(game)} spike={spike} />
         </Panel>
       </div>

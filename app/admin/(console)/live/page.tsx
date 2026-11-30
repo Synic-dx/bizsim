@@ -6,7 +6,7 @@ import {
   pauseTimer, reopenDeciding, rescoreRound, setGameStatus, setTimer,
 } from "@/actions/admin";
 import { askReason, Modal, NeedGame, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
-import { Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
+import { Leaderboard, RatingsGrid, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
 import { Button, Channel, Clock, Field, GenreTag, Led, Money, OnAir, Panel, cx, useCountdown } from "@/components/ui";
 import { useLive } from "@/components/useLive";
 import { GENRES, GENRE_CODES, PHASE_LABEL, ROUND_NOS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS, roundName, type GenreCode, type Phase, type SlotCode } from "@/lib/constants";
@@ -88,7 +88,18 @@ export default function LivePage() {
                 <span className="label">{st.round_no === null ? "Before practice" : st.round_no === 0 ? "Practice round" : `Round ${st.round_no} of ${TOTAL_ROUNDS}`}</span>
                 {st.phase === "revealing" ? <span className="label">Showing {SLOT_LABEL[SLOT_CODES[st.reveal_slot]]}</span> : null}
               </div>
-              <div className="display mt-3 text-4xl sm:text-5xl">{live.round?.headline || (st.phase === "lobby" ? "Lobby" : "—")}</div>
+              {live.view.round?.events.length ? (
+                <ol className="mt-3 space-y-1">
+                  {live.view.round.events.map((e, i) => (
+                    <li key={i} className="flex gap-2 text-lg font-semibold leading-snug sm:text-xl">
+                      <span className="display text-amber">{i + 1}</span>
+                      {e}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="display mt-3 text-4xl sm:text-5xl">{st.phase === "lobby" ? "Lobby" : "—"}</div>
+              )}
               {st.phase === "deciding" ? (
                 <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
                   <Clock left={left} paused={paused} />
@@ -252,7 +263,13 @@ export default function LivePage() {
         <Panel label="On the big screen">
           <div className="p-4">
             {live.view.ratings && (st.phase === "ratings" || st.phase === "deciding" || st.phase === "locked") ? (
-              <RatingsGrid ratings={live.view.ratings} rules={live.view.rules} spike={live.round?.spike_genre ?? null} />
+              <div className="space-y-4">
+                <WhatsGoingOn events={live.view.round?.events ?? []} compact />
+                <div>
+                  <div className="label mb-2 text-onair">Hidden genre shares · admin only, teams see these at the reveal</div>
+                  <RatingsGrid ratings={live.view.ratings} rules={live.view.rules} spike={live.round?.spike_genre ?? null} />
+                </div>
+              </div>
             ) : live.view.reveal ? (
               <RevealSlotBoard slot={live.view.reveal[Math.min(st.reveal_slot, live.view.reveal.length - 1)]} />
             ) : (

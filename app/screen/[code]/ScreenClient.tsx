@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
-import { GENRES, HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
+import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
-import { AttackLog, Leaderboard, Podium, RatingsGrid, RevealSlotBoard } from "@/components/game";
-import { Channel, Chyron, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
+import { AttackLog, Leaderboard, Podium, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
+import { Channel, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
 import { useLive } from "@/components/useLive";
 
 export default function ScreenClient({ code, screenKey }: { code: string; screenKey: string }) {
@@ -46,10 +46,10 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
       <main className="mt-[3vh] flex flex-1 flex-col">
         {phase === "lobby" ? <Lobby view={view} host={origin} /> : null}
 
-        {phase === "ratings" && view.ratings ? (
-          <div className="space-y-6">
-            <Chyron size="xl" tag={view.round?.spike ? "Breaking" : "Tonight"} headline={view.round?.headline ?? ""} ticker={view.round?.spike ? [`${GENRES[view.round.spike].name} is spiking`, "Study the ratings", "Timer starts soon"] : ["A mixed night", "Study the ratings", "Timer starts soon"]} />
-            <RatingsGrid ratings={view.ratings} rules={view.rules} spike={view.round?.spike ?? null} size="xl" />
+        {phase === "ratings" ? (
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-6">
+            <WhatsGoingOn events={view.round?.events ?? []} size="xl" />
+            <p className="label text-center text-lg">What will people watch tonight? The numbers are revealed after the round.</p>
           </div>
         ) : null}
 
@@ -182,7 +182,9 @@ function Deciding({ view, offset }: { view: PublicView; offset: number }) {
   return (
     <div className="grid flex-1 items-center gap-[4vw] lg:grid-cols-[1.6fr_1fr]">
       <div className="text-center">
-        <div className="display text-3xl text-ink-300 lg:text-5xl">{view.round?.headline}</div>
+        <div className="mx-auto max-w-3xl text-left">
+          <WhatsGoingOn events={view.round?.events ?? []} compact />
+        </div>
         <Clock left={left} paused={paused} size="xl" />
         <div className="label text-xl">No talking to other teams</div>
       </div>

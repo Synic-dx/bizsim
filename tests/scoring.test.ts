@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RULES, GENRE_CODES, SAMPLE_NIGHTS, SLOT_CODES, emptyRatings, type GenreCode, type SlotCode } from "@/lib/constants";
+import { DEFAULT_RULES, GENRE_CODES, SLOT_CODES, emptyRatings, type GenreCode, type SlotCode } from "@/lib/constants";
+import { DEFAULT_NIGHTS as SAMPLE_NIGHTS, NIGHTS } from "@/lib/default-nights";
 import { rerunPlan, scoreRound, type TeamPlan } from "@/lib/scoring";
 
 const cfg = DEFAULT_RULES.slot_config;
@@ -167,8 +168,8 @@ describe("edge cases", () => {
     expect(slotProfit(r, "A", "7PM").viewers).toBe(30);
     expect(slotProfit(r, "B", "7PM").viewers).toBe(30);
   });
-  it("default nights: practice + 14 rounds, every slot sums to 100 in whole percents", () => {
-    expect(SAMPLE_NIGHTS).toHaveLength(15);
+  it("default nights: practice + 10 rounds, every slot sums to 100 in whole percents", () => {
+    expect(SAMPLE_NIGHTS).toHaveLength(11);
     for (const n of SAMPLE_NIGHTS)
       for (const s of SLOT_CODES) {
         const vals = GENRE_CODES.map((g) => n.ratings[s][g]);
@@ -178,22 +179,16 @@ describe("edge cases", () => {
   });
 });
 
-describe("default nights match the balanced viewership sheet", () => {
-  it("practice = sheet Night 1, Rounds 1-7 = Nights 2-8, Rounds 8-14 cycle Nights 2-8", () => {
-    expect(SAMPLE_NIGHTS[8].ratings).toEqual(SAMPLE_NIGHTS[1].ratings);
-    expect(SAMPLE_NIGHTS[14].ratings).toEqual(SAMPLE_NIGHTS[7].ratings);
-    expect(SAMPLE_NIGHTS[7].ratings["10PM"]).toEqual({ NEWS: 18, REALITY: 17, COMEDY: 13, SPORTS: 11, CRIME: 21, DOCU: 20 });
-    expect(SAMPLE_NIGHTS[0].ratings["7PM"]).toEqual({ NEWS: 24, REALITY: 19, COMEDY: 17, SPORTS: 15, CRIME: 14, DOCU: 11 });
-    expect(SAMPLE_NIGHTS[1].ratings["7PM"]).toEqual({ NEWS: 11, REALITY: 24, COMEDY: 19, SPORTS: 17, CRIME: 15, DOCU: 14 });
-    expect(SAMPLE_NIGHTS[3].ratings["9PM"]).toEqual({ NEWS: 14, REALITY: 11, COMEDY: 23, SPORTS: 19, CRIME: 18, DOCU: 15 });
-    expect(SAMPLE_NIGHTS[4].ratings["8PM"]).toEqual({ NEWS: 16, REALITY: 13, COMEDY: 11, SPORTS: 22, CRIME: 20, DOCU: 18 });
-    expect(SAMPLE_NIGHTS[6].ratings["10PM"]).toEqual({ NEWS: 20, REALITY: 18, COMEDY: 17, SPORTS: 13, CRIME: 11, DOCU: 21 });
+describe("default nights follow what's going on", () => {
+  it("every round's events move at least 4 genres", () => {
+    for (const n of NIGHTS) {
+      const moved = new Set(n.flashes.flatMap((f) => [...Object.keys(f.effects ?? {}), ...Object.values(f.at ?? {}).flatMap((e) => Object.keys(e ?? {}))]));
+      expect(moved.size).toBeGreaterThanOrEqual(4);
+    }
   });
-  it("scores cleanly with whole-percent shares (24% of 120 = 28.8 viewers)", () => {
-    const r = scoreRound({
-      slotConfig: cfg, ratings: SAMPLE_NIGHTS[0].ratings, attackCost: 12, teamIds: ["A"],
-      plans: [plan("A", { "7PM": ["NEWS", 0] })],
-    });
-    expect(r.slotResults.find((x) => x.teamId === "A" && x.slot === "7PM")!.viewers).toBe(28.8);
+  it("the genre an event boosts gains share versus an ordinary night", () => {
+    // round 2: World Cup final at 8 PM puts Sports on top in prime time
+    const r = SAMPLE_NIGHTS[2].ratings;
+    for (const s of ["8PM", "9PM"] as const) expect(r[s].SPORTS).toBe(Math.max(...GENRE_CODES.map((g) => r[s][g])));
   });
 });

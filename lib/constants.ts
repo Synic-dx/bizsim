@@ -57,7 +57,7 @@ export type Phase =
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: "Lobby",
-  ratings: "Ratings drop",
+  ratings: "What's on",
   deciding: "Deciding",
   locked: "Locked",
   revealing: "Reveal",
@@ -69,41 +69,11 @@ export const PHASE_LABEL: Record<Phase, string> = {
 export type Ratings = Record<SlotCode, Record<GenreCode, number>>;
 
 /** Game length: a practice round (0) plus TOTAL_ROUNDS scored rounds, half-time after HALFTIME_AFTER. */
-export const TOTAL_ROUNDS = 14;
-export const HALFTIME_AFTER = 7;
-export const ROUND_NOS = Array.from({ length: TOTAL_ROUNDS + 1 }, (_, i) => i); // 0..14
-export const PLAY_ROUNDS = ROUND_NOS.slice(1); // 1..14
+export const TOTAL_ROUNDS = 10;
+export const HALFTIME_AFTER = 5;
+export const ROUND_NOS = Array.from({ length: TOTAL_ROUNDS + 1 }, (_, i) => i); // 0..10
+export const PLAY_ROUNDS = ROUND_NOS.slice(1); // 1..10
 export const roundName = (n: number) => (n === 0 ? "Practice" : `Round ${n}`);
-
-// args in the sheet's column order: News, Reality, Comedy, Sports, Crime Drama, Documentary
-const mix = (news: number, reality: number, comedy: number, sports: number, crime: number, docu: number): Record<GenreCode, number> => ({
-  CRIME: crime, REALITY: reality, NEWS: news, COMEDY: comedy, SPORTS: sports, DOCU: docu,
-});
-
-/**
- * "TV Viewership, Balanced" sheet: 8 nights, viewers out of 10,000 per slot,
- * stored as whole percents. SHEET_NIGHTS[0] is the sheet's Night 1.
- */
-const SHEET_NIGHTS: Ratings[] = [
-  { "7PM": mix(24, 19, 17, 15, 14, 11), "8PM": mix(11, 22, 20, 18, 16, 13), "9PM": mix(15, 14, 11, 23, 19, 18), "10PM": mix(18, 17, 13, 11, 21, 20) },
-  { "7PM": mix(11, 24, 19, 17, 15, 14), "8PM": mix(13, 11, 22, 20, 18, 16), "9PM": mix(18, 15, 14, 11, 23, 19), "10PM": mix(20, 18, 17, 13, 11, 21) },
-  { "7PM": mix(24, 19, 17, 15, 14, 11), "8PM": mix(13, 11, 22, 20, 18, 16), "9PM": mix(15, 14, 11, 23, 19, 18), "10PM": mix(20, 18, 17, 13, 11, 21) },
-  { "7PM": mix(24, 19, 17, 15, 14, 11), "8PM": mix(11, 22, 20, 18, 16, 13), "9PM": mix(14, 11, 23, 19, 18, 15), "10PM": mix(18, 17, 13, 11, 21, 20) },
-  { "7PM": mix(11, 24, 19, 17, 15, 14), "8PM": mix(16, 13, 11, 22, 20, 18), "9PM": mix(18, 15, 14, 11, 23, 19), "10PM": mix(20, 18, 17, 13, 11, 21) },
-  { "7PM": mix(24, 19, 17, 15, 14, 11), "8PM": mix(13, 11, 22, 20, 18, 16), "9PM": mix(18, 15, 14, 11, 23, 19), "10PM": mix(20, 18, 17, 13, 11, 21) },
-  { "7PM": mix(24, 19, 17, 15, 14, 11), "8PM": mix(11, 22, 20, 18, 16, 13), "9PM": mix(15, 14, 11, 23, 19, 18), "10PM": mix(20, 18, 17, 13, 11, 21) },
-  { "7PM": mix(11, 24, 19, 17, 15, 14), "8PM": mix(13, 11, 22, 20, 18, 16), "9PM": mix(15, 14, 11, 23, 19, 18), "10PM": mix(18, 17, 13, 11, 21, 20) },
-];
-
-/**
- * Default ratings loaded into every new game, indexed by round number.
- * Practice = sheet Night 1; Rounds 1-7 = Nights 2-8; Rounds 8-14 cycle Nights 2-8 again.
- */
-export const SAMPLE_NIGHTS: { headline: string; spike: GenreCode | null; ratings: Ratings }[] = ROUND_NOS.map((n) => ({
-  headline: n === 0 ? "Practice night" : `Night ${n}`,
-  spike: null,
-  ratings: SHEET_NIGHTS[n === 0 ? 0 : 1 + ((n - 1) % (SHEET_NIGHTS.length - 1))],
-}));
 
 export function emptyRatings(): Ratings {
   const r = {} as Ratings;
@@ -116,3 +86,8 @@ export function emptyRatings(): Ratings {
 
 export const EVENT_NAME = "Business Simulation Game";
 export const PARTNERS = ["Analytica", "Appl-i", "180DC", "Econom-i"] as const;
+
+/** A round's "what's going on" items are stored one per line in rounds.headline. */
+export function splitEvents(headline: string | null | undefined): string[] {
+  return (headline ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+}

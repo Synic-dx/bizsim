@@ -232,9 +232,11 @@ function SlotCard(props: {
             >
               {!on ? <span className="absolute inset-y-0 left-0 w-1" style={{ background: GENRES[g].color }} /> : null}
               <span className="text-sm font-semibold leading-tight">{GENRES[g].name}</span>
-              <span className={cx("num text-[11px]", on ? "text-ink-950/75" : "text-ink-400")}>
-                {pct}% · {fmt((viewers * pct) / 100)} want
-              </span>
+              {pcts ? (
+                <span className={cx("num text-[11px]", on ? "text-ink-950/75" : "text-ink-400")}>
+                  {pct}% · {fmt((viewers * pct) / 100)} want
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -273,9 +275,13 @@ function SlotCard(props: {
             aria-label="Marketing spend"
           />
           <div className="mt-1 flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs text-ink-400">
-            <span>
-              If alone: <Money value={want - cost} sign />{marketing ? <span> (marketing wasted)</span> : null}
-            </span>
+            {pcts ? (
+              <span>
+                If alone: <Money value={want - cost} sign />{marketing ? <span> (marketing wasted)</span> : null}
+              </span>
+            ) : (
+              <span>Alone on a genre? Marketing is wasted.</span>
+            )}
             <span>Break-even {cost + marketing} viewers</span>
           </div>
         </div>

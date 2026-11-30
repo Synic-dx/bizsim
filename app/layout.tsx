@@ -8,7 +8,7 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600
 
 export const metadata: Metadata = {
   title: { default: "Business Simulation Game · Analytica × Appl-i × 180DC × Econom-i", template: "%s · Business Simulation Game" },
-  description: "Run a TV channel for 14 nights. Most cash wins. Analytica × Appl-i × 180DC × Econom-i.",
+  description: "Run a TV channel for 10 nights. Most cash wins. Analytica × Appl-i × 180DC × Econom-i.",
 };
 
 export const viewport: Viewport = {

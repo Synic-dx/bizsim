@@ -101,11 +101,11 @@ const BEFORE: Step[] = [
 const ROUND: Step[] = [
   {
     when: "Every round",
-    title: "The ratings drop",
+    title: "What's going on tonight",
     body: (
       <>
         <p>
-          Tonight&apos;s headline appears with what each slot&apos;s audience wants to watch. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
+          A few events appear: a big match, breaking news, a viral show. They hint at what each slot&apos;s audience wants, but {b("the exact numbers stay hidden until the round locks")}. Watch the times: an event at 9 PM only moves 9 PM. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
           cost more:
         </p>
         <Table
@@ -184,16 +184,16 @@ const ROUND: Step[] = [
 
 const AFTER: Step[] = [
   {
-    when: "After Round 7",
+    when: "After Round 5",
     title: "Half-time",
     body: <p>A short break with the leaderboard on screen. Then seven more rounds.</p>,
   },
   {
-    when: "After Round 14",
+    when: "After Round 10",
     title: "Most cash wins",
     body: (
       <>
-        <p>The channel with the most cash after Round 14 wins. On a tie, more total viewers wins.</p>
+        <p>The channel with the most cash after Round 10 wins. On a tie, more total viewers wins.</p>
         <Box className="flex items-end justify-center gap-2 px-4 pb-0 pt-4">
           {[
             [2, "h-14"],
@@ -331,7 +331,7 @@ export function EventGuide() {
         <div className="label text-amber">How to play</div>
         <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">Run a TV channel</h2>
         <p className="mx-auto mt-4 max-w-xl text-ink-300">
-          Each night, choose what to air in 4 time slots. Win viewers, earn money, avoid crowded genres. Most cash after 14 nights wins.
+          Each night, choose what to air in 4 time slots. Win viewers, earn money, avoid crowded genres. Most cash after 10 nights wins.
         </p>
       </Reveal>
       <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
@@ -339,7 +339,7 @@ export function EventGuide() {
           ["₹200 Cr", "to start"],
           ["₹1 Cr", "per viewer"],
           ["3 min", "to decide"],
-          ["14 nights", "most cash wins"],
+          ["10 nights", "most cash wins"],
         ].map(([v, l], i) => (
           <Reveal key={l} from="up" delay={i * 90}>
             <div className="panel p-4 text-center">
@@ -372,7 +372,7 @@ export function EventGuide() {
       </div>
 
       <div className="mt-10">
-        <Chapter eyebrow="Part 2" title="Every round" sub="About 10 minutes, 14 times." />
+        <Chapter eyebrow="Part 2" title="Every round" sub="About 10 minutes, 10 times." />
         <Timeline steps={ROUND} start={BEFORE.length + 1} />
       </div>
 
@@ -452,6 +452,7 @@ export function EventGuide() {
             ["Avoid the crowd", "The most popular genre is only good if few teams pick it. A quieter genre all to yourself often pays more."],
             ["Cheap slots are safe", `7 PM and 10 PM cost just ₹${cfg["7PM"].cost} and ₹${cfg["10PM"].cost} Cr. Even a small audience there is profit.`],
             ["Don't market alone", "Marketing only matters on a genre you share. If you're alone, it's money thrown away."],
+            ["Read the times", "An event that names a time only changes that slot. The other slots may want something else entirely."],
             ["Mind your cash", "You can't spend more than you have. A bad night early hurts every round after it."],
           ].map(([t, d], i) => (
             <Reveal key={t} from={i % 2 ? "right" : "left"}>
@@ -472,6 +473,7 @@ export function EventGuide() {
             <Bullets
               items={[
                 <>Start with {b("₹200 Cr")}. Every viewer pays {b("₹1 Cr")}.</>,
+                <>Read what&apos;s going on to guess what viewers want. The real shares are shown after the round locks.</>,
                 <>Pick a show for each slot, with {b("at least 2 real shows")}. Reruns are free but earn nothing.</>,
                 <>Shows cost ₹{cfg["7PM"].cost} / ₹{cfg["8PM"].cost} / ₹{cfg["9PM"].cost} / ₹{cfg["10PM"].cost} Cr at 7 / 8 / 9 / 10 PM.</>,
                 <>Alone on a genre = all its viewers. Shared = split, mostly by marketing.</>,

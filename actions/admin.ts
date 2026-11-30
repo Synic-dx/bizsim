@@ -564,7 +564,7 @@ export async function copyRatings(fromGameId: string, toGameId: string) {
 export async function getLiveControl(gameId: string) {
   return act(async () => {
     const game = await gameOr404(gameId);
-    const { view, state, teams, round } = await buildPublicView(game, { withStandings: true });
+    const { view, state, teams, round } = await buildPublicView(game, { withStandings: true, admin: true });
     const plans: Awaited<ReturnType<typeof loadPlans>> = round ? await loadPlans(round.id) : new Map();
     const cashOf = await computeCash(game);
     return {

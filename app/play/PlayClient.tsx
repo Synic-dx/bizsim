@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
-import { GENRES, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
-import { AttackLog, Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
+import { PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
+import { AttackLog, Leaderboard, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
 import {
-  Channel, Chyron, Clock, ColorBars, CountUp, Empty, GenreTag, Led, Money, Notice, OnAir, Panel, StaticBurst, cx, fmt, useCountdown,
+  Channel, Clock, ColorBars, CountUp, Empty, GenreTag, Led, Money, Notice, OnAir, Panel, StaticBurst, cx, fmt, useCountdown,
 } from "@/components/ui";
 import { useLive } from "@/components/useLive";
 import PlanEditor from "./PlanEditor";
@@ -86,17 +86,18 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
         {phase === "lobby" ? <Lobby s={s} /> : null}
 
-        {phase === "ratings" && view.ratings ? (
+        {phase === "ratings" ? (
           <div className="space-y-4">
-            <Chyron tag={view.round?.spike ? "Breaking" : "Tonight"} headline={view.round?.headline ?? ""} ticker={tickerFor(view)} />
-            <Notice>Plans open when the host starts the timer. Study the numbers.</Notice>
-            <RatingsGrid ratings={view.ratings} rules={view.rules} spike={view.round?.spike ?? null} />
+            <WhatsGoingOn events={view.round?.events ?? []} />
+            <Notice>Read what&apos;s going on and work out what people will want to watch. The exact numbers are revealed after the round locks. Plans open when the host starts the timer.</Notice>
+            <SlotCosts rules={view.rules} />
           </div>
         ) : null}
 
         {phase === "deciding" ? (
           <div className="space-y-3">
-            <DecideHeader endsAt={view.state.timer_ends_at} pausedLeft={view.state.timer_paused_left} offset={offset} headline={view.round?.headline ?? ""} />
+            <DecideHeader endsAt={view.state.timer_ends_at} pausedLeft={view.state.timer_paused_left} offset={offset} headline={view.round?.events[0] ?? ""} />
+            <WhatsGoingOn events={view.round?.events ?? []} compact />
             <PlanEditor view={view} teamId={teamId} cash={me.cash} serverPlan={me.plan} />
           </div>
         ) : null}
@@ -165,14 +166,18 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   );
 }
 
-function tickerFor(view: NonNullable<MyState["view"]>) {
-  const r = view.rules.slot_config;
-  return [
-    view.round?.spike ? `${GENRES[view.round.spike].name} is spiking tonight` : "A mixed night",
-    ...SLOT_CODES.map((s) => `${SLOT_LABEL[s]}: ${r[s].viewers} viewers, show ₹${r[s].cost} Cr`),
-    `Attack ad ₹${view.rules.attack_cost} Cr`,
-    `Marketing up to ₹${view.rules.marketing_cap} Cr per slot`,
-  ];
+/** Viewers and show cost per slot: public, unlike the genre shares. */
+function SlotCosts({ rules }: { rules: NonNullable<MyState["view"]>["rules"] }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {SLOT_CODES.map((s) => (
+        <div key={s} className="panel p-3">
+          <div className="display text-2xl">{SLOT_LABEL[s]}</div>
+          <div className="num mt-1 text-xs text-ink-400">{rules.slot_config[s].viewers} viewers · show ₹{rules.slot_config[s].cost} Cr</div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function TopBar({ name, channel, cash, practice, phase }: { name: string; channel: number; cash: number; practice: boolean; phase: string }) {

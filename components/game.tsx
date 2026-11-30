@@ -212,3 +212,31 @@ export function AttackLog({ attacks, size = "md" }: { attacks: { round: number; 
     </ul>
   );
 }
+
+// ───────────────────────────── what's going on ─────────────────────────────
+
+/** The round's events. The genre shares behind them stay hidden until the reveal. */
+export function WhatsGoingOn({ events, size = "md", compact }: { events: string[]; size?: "md" | "xl"; compact?: boolean }) {
+  const xl = size === "xl";
+  if (!events.length) return null;
+  return (
+    <div className={cx("overflow-hidden rounded-lg border border-ink-700 bg-ink-900", xl && "rounded-xl")}>
+      <div className={cx("flex items-center gap-3 bg-onair px-4 py-2 text-white", xl && "px-6 py-3")}>
+        <span className={cx("size-2 animate-pulse rounded-full bg-white", xl && "size-3")} />
+        <span className={cx("display", xl ? "text-4xl" : compact ? "text-lg" : "text-2xl")}>What&apos;s going on tonight</span>
+      </div>
+      <ol className={cx("divide-y divide-ink-700/70", xl && "divide-ink-700")}>
+        {events.map((e, i) => (
+          <li
+            key={i}
+            className={cx("flex animate-rise items-start gap-4", xl ? "px-6 py-5" : compact ? "px-4 py-2" : "px-4 py-3.5")}
+            style={{ animationDelay: `${i * 180}ms` }}
+          >
+            <span className={cx("display shrink-0 text-amber", xl ? "w-12 text-6xl" : compact ? "w-5 text-xl" : "w-7 text-3xl")}>{i + 1}</span>
+            <span className={cx("font-semibold leading-snug text-paper", xl ? "text-4xl" : compact ? "text-sm" : "text-lg")}>{e}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

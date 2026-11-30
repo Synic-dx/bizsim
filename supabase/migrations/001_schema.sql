@@ -68,7 +68,7 @@ create table if not exists games (
   marketing_cap int not null default 40,
   attack_cost numeric(8,1) not null default 12,
   min_real_shows int not null default 2,
-  decide_seconds int not null default 480,
+  decide_seconds int not null default 180,
   slot_config jsonb not null default
     '{"7PM":{"viewers":120,"cost":8},"8PM":{"viewers":240,"cost":30},"9PM":{"viewers":180,"cost":20},"10PM":{"viewers":60,"cost":3}}'::jsonb,
   screen_key text not null default encode(extensions.gen_random_bytes(12), 'hex'),

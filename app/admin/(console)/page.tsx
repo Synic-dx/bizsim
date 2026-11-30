@@ -61,7 +61,7 @@ export default function Overview() {
             <div className="mt-3 space-y-1.5 text-sm">
               <Row k="Code" v={<span className="num font-semibold tracking-[0.15em] text-amber">{game.code}</span>} />
               <Row k="Big screen" v={<a className="text-amber underline" target="_blank" href={`/screen/${game.code}?key=${game.screen_key}`}>{`${origin}/screen/${game.code}?key=…`}</a>} />
-              <Row k="Team app" v={<a className="text-amber underline" target="_blank" href="/login">{origin}/login</a>} />
+              <Row k="Team app" v={<a className="text-amber underline" target="_blank" href="/">{origin}</a>} />
             </div>
             <div className="mt-4 flex gap-2">
               <Link href="/admin/live" className="key key-red">Go to Live control</Link>

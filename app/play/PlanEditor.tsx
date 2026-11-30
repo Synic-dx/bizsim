@@ -94,8 +94,8 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
         <div className="panel animate-pop flex items-center gap-3 border-up/50 bg-up/[0.07] p-4">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-up text-lg font-bold text-ink-950">✓</span>
           <div>
-            <div className="font-semibold text-up">Locked in</div>
-            <div className="text-sm text-ink-300">Your plan is final. Unlock to change it before time runs out.</div>
+            <div className="font-semibold text-up">Done. OK to lock.</div>
+            <div className="text-sm text-ink-300">You told the host you&apos;re finished. Unlock to change anything before time runs out.</div>
           </div>
         </div>
       ) : null}
@@ -178,7 +178,7 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
             <span>Spend <b className="font-semibold"><Money value={spend} /></b></span>
             <span>Cash left <b className={cx("font-semibold", left < 0 && "text-down")}><Money value={left} /></b></span>
             <span className={cx("flex items-center gap-1.5 font-semibold", ready || status.kind === "saved" ? "text-up" : bad ? "text-down" : "text-ink-300")}>
-              {ready ? "Locked in ✓" : status.kind === "saving" ? "Saving…" : status.kind === "saved" && !liveErr ? "Saved ✓" : bad ? "Not saved" : "Not saved yet"}
+              {ready ? "Done ✓" : status.kind === "saving" ? "Saving…" : status.kind === "saved" && !liveErr ? "Saved ✓" : bad ? "Not saved" : "Not saved yet"}
             </span>
           </div>
           {bad && (status.msg || liveErr) ? <div className="mt-1 text-xs text-down">{status.msg ?? liveErr}</div> : null}
@@ -186,11 +186,11 @@ export default function PlanEditor({ view, teamId, cash, serverPlan }: { view: P
           <div className="mt-2.5">
             {ready ? (
               <Button variant="ghost" className="h-11 w-full border border-ink-600" loading={readyBusy} onClick={() => toggleReady(false)}>
-                Unlock to edit
+                Not done yet, unlock
               </Button>
             ) : (
               <Button variant="primary" className="h-11 w-full" loading={readyBusy} disabled={!canLock} onClick={() => toggleReady(true)}>
-                {canLock ? "Lock in plan" : status.kind === "saving" ? "Saving…" : "Save a valid plan to lock in"}
+                {canLock ? "We’re done, OK to lock" : status.kind === "saving" ? "Saving…" : "Finish a valid plan first"}
               </Button>
             )}
           </div>

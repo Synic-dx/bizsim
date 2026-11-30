@@ -76,37 +76,37 @@ const BEFORE: Step[] = [
     title: "Register your team",
     body: (
       <>
-        <p>One person registers for the whole team, as the team leader. No login is needed to register.</p>
+        <p>
+          Only the {b("team leader")} registers, on the {b("laptop the team will play from")}. Registering signs that laptop in, so there&apos;s no login or
+          passcode. Just keep using the same browser on the day.
+        </p>
         <Bullets
           items={[
-            <>Search for yourself in the IPM student list by name or roll number. Type 2 or more characters and up to 8 matches appear (Name · Roll number · Batch). Part of a name or the start of a roll number both work.</>,
-            <>Add up to 2 teammates the same way, or leave those boxes empty. Teams are {b("1 to 3 people")}, and batches can mix.</>,
-            <>Only people on the list can be picked, never free text. Anyone already in a team is greyed out as &ldquo;Already in team …&rdquo;. {b("Nobody can be in two teams.")}</>,
-            <>Pick a team name: 3 to 24 characters, letters, numbers, spaces, - and _. It is checked live as you type. &ldquo;Prime Time&rdquo;, &ldquo;prime time&rdquo; and &ldquo; Prime  Time &rdquo; all count as the same name.</>,
-            <>Set a team passcode of 6 to 20 characters and type it twice. Share the team name and passcode with your teammates on WhatsApp.</>,
+            <>Search for yourself in the IPM student list by name or roll number. Type 2 or more characters and up to 8 matches appear (Name · Roll number · Batch).</>,
+            <>Add your teammate the same way, or leave it empty. Teams are {b("1 or 2 players")}, and batches can mix. Your teammate doesn&apos;t register.</>,
+            <>Only people on the list can be picked. Anyone already in a team shows as &ldquo;Already part of [team] created by [leader]&rdquo;. {b("Nobody can be in two teams.")}</>,
+            <>Pick a team name: 3 to 24 characters, letters, numbers, spaces, - and _. It is checked live as you type.</>,
           ]}
         />
         <p className="mt-3">
           After registering, teams can&apos;t change their own members. The public <Link href="/teams" className="text-amber underline">Teams page</Link> shows every team and who
-          registered it. If someone added you without asking, tell Analytica and an admin will remove you. Forgot the passcode? An admin can reset it.
+          registered it. If someone added you without asking, tell Analytica and an admin will remove you.
         </p>
       </>
     ),
   },
   {
     when: "On the day · 20 min before Round 1",
-    title: "Log in and join the game",
+    title: "Open your laptop and you're in",
     body: (
-      <>
-        <Bullets
-          items={[
-            <>Every team member opens the app link shown on the big screen and logs in with the {b("team name and passcode")}. Any number of phones can be logged in to one team.</>,
-            <>Enter the {b("6-character game code")} from the big screen. The app shows the game&apos;s name so you can confirm it.</>,
-            <>A team joins once. After that, logging in takes you straight to the game. Everyone on the team sees the same screen.</>,
-            <>Joining closes when Round 1 starts. Arrive late and an admin can still add you: you start with ₹200 Cr and air Reruns for any rounds you missed.</>,
-          ]}
-        />
-      </>
+      <Bullets
+        items={[
+          <>Open the site on the laptop you registered from. It goes straight to your channel. {b("No login, no game code.")}</>,
+          <>When the host opens the game, your laptop joins it automatically and your team appears on the big screen.</>,
+          <>Using a different laptop, or cleared the browser? Ask an organiser for a login link for your team.</>,
+          <>Joining closes when Round 1 starts. Arrive late and an organiser can still add you: you start with ₹200 Cr and air Reruns for any rounds you missed.</>,
+        ]}
+      />
     ),
   },
   {
@@ -156,7 +156,7 @@ const ROUND: Step[] = [
     ),
   },
   {
-    when: "Step 2 · 8 min · Choice 1 of 3",
+    when: "Step 2 · 3 min · Choice 1 of 3",
     title: "What to air in each slot",
     body: (
       <>
@@ -181,7 +181,7 @@ const ROUND: Step[] = [
     ),
   },
   {
-    when: "Step 2 · same 8 min · Choice 2 of 3",
+    when: "Step 2 · same 3 min · Choice 2 of 3",
     title: "Marketing",
     body: (
       <>
@@ -224,7 +224,7 @@ const ROUND: Step[] = [
     ),
   },
   {
-    when: "Step 2 · same 8 min · Choice 3 of 3 (optional)",
+    when: "Step 2 · same 3 min · Choice 3 of 3 (optional)",
     title: "One attack ad",
     body: (
       <>
@@ -254,16 +254,18 @@ const ROUND: Step[] = [
   },
   {
     when: "Step 2 · how the plan works",
-    title: "Planning on your phones",
+    title: "Planning on your laptop",
     body: (
       <Bullets
         items={[
           <>Each slot card shows the genres with how many viewers want each, a marketing control (₹0 to ₹40 Cr) and the slot&apos;s show cost. A separate card handles the attack.</>,
-          <>The plan {b("saves automatically")} a moment after every change. Any teammate can edit, and changes appear live on everyone&apos;s phone. If two people edit at once, the last save wins.</>,
+          <>The plan {b("saves automatically")} a moment after every change.</>,
           <>A bar at the bottom shows &ldquo;Spend ₹X Cr · Cash left ₹Y Cr · Saved ✓&rdquo;. It turns red with the reason if a rule is broken: under 2 real shows, or spending more than your cash. The app never lets you spend money you don&apos;t have.</>,
           <>The countdown at the top turns red in the last 60 seconds.</>,
-          <>Phone dies? Your last save counts, and any teammate can log in on another phone.</>,
-          <>{b("No talking to other teams")} during the 8-minute decide step.</>,
+          <>When you&apos;re happy, press {b("We’re done, OK to lock")}. It tells the host you&apos;re finished and freezes your plan. Changed your mind? Unlock it any time before the timer ends.</>,
+          <>If every team says they&apos;re done, the host can lock the round early.</>,
+          <>Laptop dies? Your last save counts.</>,
+          <>{b("No talking to other teams")} during the 3-minute decide step.</>,
         ]}
       />
     ),
@@ -283,7 +285,7 @@ const ROUND: Step[] = [
     body: (
       <p>
         The big screen goes slot by slot, 7 PM to 10 PM. Each genre gets a column showing the channels that aired it, their marketing, the viewers each one won, and a
-        marker on anyone who was attacked. Genres nobody aired are greyed out with &ldquo;X viewers switched off&rdquo;. Your phone shows the same reveal.
+        marker on anyone who was attacked. Genres nobody aired are greyed out with &ldquo;X viewers switched off&rdquo;. Your laptop shows the same reveal.
       </p>
     ),
   },
@@ -332,7 +334,7 @@ const AFTER: Step[] = [
       <>
         <p>
           The channel with the {b("most cash after Round 14 wins")}. On a tie, the team with more total viewers across all rounds wins. If that also ties, the team that
-          registered first wins. The whole event takes about four hours.
+          registered first wins. The whole event takes about three hours.
         </p>
         <Box className="flex items-end justify-center gap-2 px-4 pb-0 pt-4">
           {[
@@ -417,15 +419,15 @@ export function EventGuide() {
           </Reveal>
         ))}
       </div>
-      <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-400">Teams of 1 to 3. All money is in ₹ Crore. About two hours on the day.</p>
+      <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-400">Teams of 1 or 2. All money is in ₹ Crore. About three hours on the day.</p>
 
       <div className="mt-20">
-        <Chapter eyebrow="Part 1" title="Before Round 1" sub="Registration happens days before. On the day, you log in, join the game and play a practice round." />
+        <Chapter eyebrow="Part 1" title="Before Round 1" sub="The team leader registers days before, on the laptop the team will use. On the day, open it and you’re in." />
         <Timeline steps={BEFORE} start={1} />
       </div>
 
       <div className="mt-10">
-        <Chapter eyebrow="Part 2 · repeats 6 times" title="Every round" sub="About 15 minutes each: ratings, decide, lock, reveal, results." />
+        <Chapter eyebrow="Part 2 · repeats 14 times" title="Every round" sub="About 10 minutes each: ratings, decide, lock, reveal, results." />
         <Timeline steps={ROUND} start={BEFORE.length + 1} />
       </div>
 

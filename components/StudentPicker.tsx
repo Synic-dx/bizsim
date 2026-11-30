@@ -107,7 +107,12 @@ export function StudentPicker({
                   <span className="block truncate">{h.name}</span>
                   <span className="num block text-xs text-ink-400">{h.roll_no} · {h.batch}</span>
                 </span>
-                {h.team_name ? <span className="shrink-0 text-xs text-ink-400">Already in team {h.team_name}</span> : exclude.includes(h.id) ? <span className="shrink-0 text-xs text-ink-400">Picked</span> : null}
+                {h.team_name ? (
+                  <span className="max-w-[55%] shrink-0 text-right text-xs leading-snug text-ink-400">
+                    Already part of <b className="font-semibold text-ink-200">{h.team_name}</b>
+                    {h.team_leader ? <> created by <b className="font-semibold text-ink-200">{h.team_leader}</b></> : null}
+                  </span>
+                ) : exclude.includes(h.id) ? <span className="shrink-0 text-xs text-ink-400">Picked</span> : null}
               </li>
             );
           })}

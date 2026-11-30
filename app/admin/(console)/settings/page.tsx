@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAppSettings, saveDefaultRules, saveGameRules } from "@/actions/admin";
+import { getAppSettings, resetEverything, saveDefaultRules, saveGameRules } from "@/actions/admin";
 import { askReason, PageHead, useAdmin } from "@/components/admin/kit";
 import { Button, Field, Notice, Panel } from "@/components/ui";
 import { SLOT_CODES, SLOT_LABEL, type Rules } from "@/lib/constants";
@@ -95,6 +95,54 @@ export default function SettingsPage() {
         The admin password is the <code className="num text-amber">ADMIN_PASSWORD</code> server environment variable. Change it in Vercel → Settings → Environment Variables, then redeploy.
         The big screen key is per game; regenerate it on the Games page.
       </Panel>
+      <DangerZone />
     </div>
+  );
+}
+
+function DangerZone() {
+  const { run, reload } = useAdmin();
+  const [confirmText, setConfirmText] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="panel mt-4 border-down/40">
+      <header className="flex min-h-11 items-center border-b border-down/30 px-4 py-2">
+        <div className="label text-down">Danger zone</div>
+      </header>
+      <div className="grid gap-4 p-4 lg:grid-cols-[1fr_22rem]">
+        <div className="text-sm text-ink-300">
+          <div className="text-base font-semibold text-paper">Reset everything</div>
+          <p className="mt-1">
+            Deletes <b className="text-paper">every game</b> (rounds, ratings, plans, results, cash), <b className="text-paper">every team</b>, and the audit log. The
+            student list, registration switch and default rules stay. Registered laptops are signed out of their teams. This cannot be undone.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <input className="field" placeholder="Type RESET" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+          <input className="field" placeholder="Reason (logged)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Button
+            variant="red"
+            className="w-full"
+            loading={busy}
+            disabled={confirmText.trim().toUpperCase() !== "RESET" || reason.trim().length < 3}
+            onClick={async () => {
+              if (!confirm("Really delete every game and every team? This cannot be undone.")) return;
+              setBusy(true);
+              const res = await run(resetEverything(confirmText, reason));
+              setBusy(false);
+              if (res) {
+                alert(`Done. Deleted ${res.games} game(s) and ${res.teams} team(s).`);
+                setConfirmText("");
+                setReason("");
+                reload();
+              }
+            }}
+          >
+            Reset everything
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }

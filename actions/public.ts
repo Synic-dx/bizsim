@@ -1,13 +1,13 @@
 "use server";
 
 import { db, must } from "@/lib/supabase";
-import { endSession, getTeamId, signInTeam } from "@/lib/session";
-import { getGameByCode, getLiveGame, getState, standings, attackLog, getGameTeams, touchGame, writeStartRows } from "@/lib/game";
+import { signInTeam } from "@/lib/session";
+import { getLiveGame, getState, standings, attackLog, getGameTeams } from "@/lib/game";
 
 export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: e instanceof Error ? e.message : String(e) });
 
-export interface StudentHit { id: string; name: string; roll_no: string; batch: number; team_name: string | null }
+export interface StudentHit { id: string; name: string; roll_no: string; batch: number; team_name: string | null; team_leader?: string | null }
 
 export async function searchStudents(q: string): Promise<StudentHit[]> {
   if (!q || q.trim().length < 2) return [];
@@ -27,11 +27,18 @@ export async function registrationOpen(): Promise<boolean> {
   return !!data?.registration_open;
 }
 
-export async function registerTeam(input: { name: string; passcode: string; creatorId: string; memberIds: string[] }): Promise<Result<{ teamId: string; name: string; members: StudentHit[] }>> {
+/** Random hidden passcode: teams never type it; it only backs the session and admin login links. */
+function hiddenPasscode() {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => alphabet[b % alphabet.length]).join("");
+}
+
+export async function registerTeam(input: { name: string; creatorId: string; memberIds: string[] }): Promise<Result<{ teamId: string; name: string; members: StudentHit[] }>> {
   try {
+    const passcode = hiddenPasscode();
     const { data, error } = await db().rpc("register_team", {
       p_name: input.name,
-      p_passcode: input.passcode,
+      p_passcode: passcode,
       p_creator: input.creatorId,
       p_members: input.memberIds.filter(Boolean),
     });
@@ -42,7 +49,7 @@ export async function registerTeam(input: { name: string; passcode: string; crea
       await db().from("team_members").select("students(id, name, roll_no, batch)").eq("team_id", teamId),
     ) ?? []) as unknown as { students: StudentHit }[];
     // log the new team straight in through Auth.js
-    const loginErr = await signInTeam(team.name, input.passcode);
+    const loginErr = await signInTeam(team.name, passcode);
     if (loginErr) return { ok: false, error: `Team registered, but logging in failed: ${loginErr}` };
     return { ok: true, data: { teamId, name: team.name, members: members.map((m) => ({ ...m.students, team_name: team.name })) } };
   } catch (e) {
@@ -50,56 +57,12 @@ export async function registerTeam(input: { name: string; passcode: string; crea
   }
 }
 
-export async function login(name: string, passcode: string): Promise<Result<{ next: "/play" | "/join" }>> {
+/** Used by organiser login links (/resume): signs this laptop in as the team. */
+export async function login(name: string, passcode: string): Promise<Result<{ next: "/play" }>> {
   try {
     const err = await signInTeam(name, passcode);
     if (err) return { ok: false, error: err };
-    const { data: team } = await db().from("teams").select("id").eq("name_key", name.trim().replace(/\s+/g, " ").toLowerCase()).maybeSingle();
-    const live = await getLiveGame();
-    if (live && team) {
-      const { data: gt } = await db().from("game_teams").select("team_id").eq("game_id", live.id).eq("team_id", team.id).maybeSingle();
-      if (gt) return { ok: true, data: { next: "/play" } };
-    }
-    return { ok: true, data: { next: "/join" } };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-export async function logout() {
-  await endSession();
-}
-
-export async function searchTeamNames(q: string): Promise<string[]> {
-  if (!q || q.trim().length < 1) return [];
-  const { data } = await db().from("teams").select("name").ilike("name", `%${q.trim().replace(/[%_]/g, "")}%`).eq("is_active", true).order("name").limit(6);
-  return (data ?? []).map((t: { name: string }) => t.name);
-}
-
-export async function previewGame(code: string): Promise<Result<{ name: string }>> {
-  const clean = code.trim().toUpperCase();
-  if (clean.length !== 6) return { ok: false, error: "Game codes are 6 characters." };
-  const live = await getLiveGame();
-  const g = await getGameByCode(clean);
-  if (!g) return { ok: false, error: live ? "No game with that code." : "No game is open right now, check with the host." };
-  if (g.status === "draft") return { ok: false, error: "No game is open right now, check with the host." };
-  if (g.status === "running") return { ok: false, error: "This game has already started, ask an admin." };
-  if (g.status === "finished") return { ok: false, error: "That game has finished." };
-  return { ok: true, data: { name: g.name } };
-}
-
-export async function joinGame(code: string): Promise<Result<{ name: string }>> {
-  try {
-    const teamId = await getTeamId();
-    if (!teamId) return { ok: false, error: "Log in first." };
-    const p = await previewGame(code);
-    if (!p.ok) return p;
-    const g = (await getGameByCode(code))!;
-    const { data: already } = await db().from("game_teams").select("team_id").eq("game_id", g.id).eq("team_id", teamId).maybeSingle();
-    if (!already) must(await db().from("game_teams").insert({ game_id: g.id, team_id: teamId }));
-    await writeStartRows(g, [teamId]);
-    await touchGame(g.id); // lobby + big screen show the new team at once
-    return { ok: true, data: { name: g.name } };
+    return { ok: true, data: { next: "/play" } };
   } catch (e) {
     return fail(e);
   }

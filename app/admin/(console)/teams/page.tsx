@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import {
   addMember, addTeamToGame, createTeamManually, deleteTeam, exportCsv, listTeams, removeMember, removeTeamFromGame,
-  renameTeam, resetPasscode, setTeamActive, unlockTeam,
+  createLoginLink, renameTeam, setTeamActive, unlockTeam,
 } from "@/actions/admin";
 import type { StudentHit } from "@/actions/public";
 import { askReason, Modal, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
 import { StudentPicker } from "@/components/StudentPicker";
-import { Button, Empty, Field, Panel, cx } from "@/components/ui";
+import { Button, Empty, Field, Notice, Panel, cx } from "@/components/ui";
+import { useOrigin } from "@/components/useOrigin";
 
 type Team = NonNullable<Awaited<ReturnType<typeof listTeams>> extends infer R ? (R extends { ok: true; data: infer D } ? D : never) : never>[number];
 
@@ -18,6 +19,7 @@ export default function TeamsAdmin() {
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState<Team | null>(null);
+  const [link, setLink] = useState<{ team: string; code: string } | null>(null);
 
   const load = async () => {
     const d = await run(listTeams());
@@ -86,7 +88,7 @@ export default function TeamsAdmin() {
                   <button className="text-xs text-ink-400 hover:text-down" onClick={async () => { const r = askReason(`Remove ${m.students.name} from ${t.name}`); if (r) { await run(removeMember(t.id, m.students.id, r), "Member removed"); load(); } }}>Remove</button>
                 </li>
               ))}
-              {t.team_members.length < 3 ? (
+              {t.team_members.length < 2 ? (
                 <li className="px-3 py-2">
                   <button className="text-sm text-amber hover:underline" onClick={() => setAdding(t)}>+ Add member</button>
                 </li>
@@ -95,7 +97,7 @@ export default function TeamsAdmin() {
 
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const n = prompt("New team name", t.name); if (n && n !== t.name) { await run(renameTeam(t.id, n, "Admin rename"), "Renamed"); load(); } }}>Rename</Button>
-              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const p = prompt("New passcode (6 to 20 characters)"); if (!p) return; const r = askReason("Reset passcode"); if (r) { await run(resetPasscode(t.id, p, r), "Passcode reset"); load(); } }}>Reset passcode</Button>
+              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { if (!confirm(`Create a login link for ${t.name}? It signs a laptop in as this team. Any earlier link stops working.`)) return; const l = await run(createLoginLink(t.id)); if (l) setLink(l); }}>Login link</Button>
               {t.locked_until ? <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { await run(unlockTeam(t.id), "Unlocked"); load(); }}>Unlock login</Button> : null}
               <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const r = askReason(t.is_active ? "Deactivate (airs Reruns, stays on the board)" : "Re-activate"); if (r) { await run(setTeamActive(t.id, !t.is_active, r), t.is_active ? "Deactivated" : "Activated"); load(); } }}>{t.is_active ? "Deactivate" : "Activate"}</Button>
               <Button variant="ghost" className="min-h-8 px-2.5 text-xs text-down" onClick={async () => { const r = askReason(`DELETE team ${t.name} everywhere, including its game history`); if (r) { await run(deleteTeam(t.id, r), "Team deleted"); load(); } }}>Delete</Button>
@@ -104,6 +106,7 @@ export default function TeamsAdmin() {
         ))}
       </div>
 
+      {link ? <LoginLinkModal link={link} onClose={() => setLink(null)} /> : null}
       {adding ? <AddMemberModal team={adding} onClose={() => setAdding(null)} onDone={() => { setAdding(null); load(); }} /> : null}
       {creating ? <CreateTeamModal onClose={() => setCreating(false)} onDone={() => { setCreating(false); load(); }} /> : null}
     </div>
@@ -124,27 +127,42 @@ function AddMemberModal({ team, onClose, onDone }: { team: Team; onClose: () => 
   );
 }
 
+function LoginLinkModal({ link, onClose }: { link: { team: string; code: string }; onClose: () => void }) {
+  const origin = useOrigin();
+  const url = `${origin}/resume?team=${encodeURIComponent(link.team)}&code=${encodeURIComponent(link.code)}`;
+  const [copied, setCopied] = useState(false);
+  return (
+    <Modal open onClose={onClose} title={`Login link · ${link.team}`}>
+      <p className="text-sm text-ink-300">Open this on the team&apos;s laptop. It signs that browser in as {link.team} and takes them to their channel.</p>
+      <input readOnly className="field num mt-3 text-xs" value={url} onFocus={(e) => e.target.select()} />
+      <div className="mt-3">
+        <Notice tone="warn">Anyone with this link can play as this team. Share it only with them. Creating a new link cancels this one.</Notice>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>Close</Button>
+        <Button variant="primary" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>{copied ? "Copied ✓" : "Copy link"}</Button>
+      </div>
+    </Modal>
+  );
+}
+
 function CreateTeamModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const { run } = useAdmin();
   const [name, setName] = useState("");
-  const [pass, setPass] = useState("");
   const [a, setA] = useState<StudentHit | null>(null);
   const [b, setB] = useState<StudentHit | null>(null);
-  const [c, setC] = useState<StudentHit | null>(null);
-  const ids = [a, b, c].filter(Boolean).map((x) => x!.id);
+  const ids = [a, b].filter(Boolean).map((x) => x!.id);
   return (
     <Modal open onClose={onClose} title="Create team">
       <div className="space-y-3">
         <Field label="Team name"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Passcode" hint="6 to 20 characters. Give it to the team."><input className="field" value={pass} onChange={(e) => setPass(e.target.value)} /></Field>
-        <Field label="Creator"><StudentPicker value={a} onChange={setA} exclude={ids.filter((i) => i !== a?.id)} /></Field>
-        <Field label="Member 2 (optional)"><StudentPicker value={b} onChange={setB} exclude={ids.filter((i) => i !== b?.id)} /></Field>
-        <Field label="Member 3 (optional)"><StudentPicker value={c} onChange={setC} exclude={ids.filter((i) => i !== c?.id)} /></Field>
-        <p className="text-xs text-ink-400">Works even when registration is closed.</p>
+        <Field label="Team leader"><StudentPicker value={a} onChange={setA} exclude={ids.filter((i) => i !== a?.id)} /></Field>
+        <Field label="Teammate (optional)"><StudentPicker value={b} onChange={setB} exclude={ids.filter((i) => i !== b?.id)} /></Field>
+        <p className="text-xs text-ink-400">Works even when registration is closed. Afterwards, use Login link to sign the team&apos;s laptop in.</p>
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={!a || !name.trim() || pass.length < 6} onClick={async () => { const ok = await run(createTeamManually({ name, passcode: pass, creatorId: a!.id, memberIds: [b?.id, c?.id].filter(Boolean) as string[] }), "Team created"); if (ok) onDone(); }}>Create</Button>
+        <Button variant="primary" disabled={!a || !name.trim()} onClick={async () => { const ok = await run(createTeamManually({ name, creatorId: a!.id, memberIds: b ? [b.id] : [] }), "Team created"); if (ok) onDone(); }}>Create</Button>
       </div>
     </Modal>
   );

@@ -9,6 +9,7 @@ import { Logo, cx } from "@/components/ui";
 const NAV = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/live", label: "Live control", hot: true },
+  { href: "/admin/leaderboards", label: "Leaderboards" },
   { href: "/admin/games", label: "Games" },
   { href: "/admin/game-data", label: "Game data" },
   { href: "/admin/teams", label: "Teams" },

@@ -1,8 +1,53 @@
 import Link from "next/link";
-import { LoginForm } from "@/components/LoginForm";
 import { EventGuide } from "@/components/EventGuide";
-import { OnAir } from "@/components/ui";
+import { Notice, OnAir } from "@/components/ui";
 import { PARTNERS } from "@/lib/constants";
+import { getTeamId } from "@/lib/session";
+import { db } from "@/lib/supabase";
+import { registrationOpen } from "@/actions/public";
+import RegisterForm from "./register/RegisterForm";
+
+export const dynamic = "force-dynamic";
+
+/** Right pane: team-leader registration, or "continue" if this laptop already has a team. */
+async function RegisterPane() {
+  let team: { name: string; leader: string | null } | null = null;
+  let open = false;
+  let problem: string | null = null;
+  try {
+    const teamId = await getTeamId();
+    if (teamId) {
+      const { data } = await db().from("teams").select("name, students:created_by_student_id(name)").eq("id", teamId).maybeSingle();
+      if (data) team = { name: data.name, leader: (data.students as unknown as { name: string } | null)?.name ?? null };
+    }
+    if (!team) open = await registrationOpen();
+  } catch (e) {
+    problem = e instanceof Error ? e.message : String(e);
+  }
+
+  if (team) {
+    return (
+      <div className="w-full max-w-sm">
+        <div className="label text-up">This laptop is registered</div>
+        <h2 className="display mt-1 text-5xl">{team.name}</h2>
+        {team.leader ? <p className="mt-2 text-sm text-ink-400">Team leader: {team.leader}</p> : null}
+        <Link href="/play" className="key key-primary mt-6 h-13 w-full text-base">Go to your channel →</Link>
+        <p className="mt-3 text-center text-xs text-ink-400">You play from this browser. No login needed.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-md">
+      <div className="label text-amber">New team</div>
+      <h2 className="display mt-1 text-5xl">Register as team leader</h2>
+      <p className="mt-2 text-sm text-ink-400">One person per team registers, on the laptop the team will play from.</p>
+      <div className="mt-6">
+        {problem ? <Notice tone="error">{problem}</Notice> : open ? <RegisterForm /> : <Notice tone="warn">Registration is closed right now. Ask an organiser if you still need a team.</Notice>}
+      </div>
+    </div>
+  );
+}
 
 // ───────────────────────────── page ─────────────────────────────
 
@@ -50,26 +95,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="flex items-center justify-center bg-ink-900/50 px-5 py-10 sm:px-10">
-          <div className="w-full max-w-sm">
-            <div className="label text-amber">Team login</div>
-            <h2 className="display mt-1 text-5xl">Back on air</h2>
-            <div className="mt-6">
-              <LoginForm />
-            </div>
-
-            <div className="my-7 flex items-center gap-3">
-              <span className="h-px flex-1 bg-ink-700" />
-              <span className="label">New team?</span>
-              <span className="h-px flex-1 bg-ink-700" />
-            </div>
-
-            <Link href="/register" className="key h-12 w-full text-base">Register as team leader</Link>
-            <p className="mt-3 text-center text-xs text-ink-400">One person registers for the team (1 to 3 people) and shares the passcode.</p>
-            <p className="mt-10 text-center text-xs text-ink-500">
-              Forgot your passcode? Ask an organiser.
-            </p>
-          </div>
+        <section className="flex items-center justify-center bg-ink-900/50 px-5 py-10 sm:px-10 lg:overflow-y-auto">
+          <RegisterPane />
         </section>
       </div>
 

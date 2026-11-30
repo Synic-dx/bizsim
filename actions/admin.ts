@@ -336,13 +336,15 @@ export async function listTeams() {
   });
 }
 
-export async function createTeamManually(input: { name: string; passcode: string; creatorId: string; memberIds: string[] }) {
+export async function createTeamManually(input: { name: string; creatorId: string; memberIds: string[] }) {
   return act(async () => {
+    // hidden passcode; organisers hand out a Login link instead
+    const passcode = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"[x % 54]).join("");
     const { data, error } = await db().rpc("register_team", {
-      p_name: input.name, p_passcode: input.passcode, p_creator: input.creatorId, p_members: input.memberIds.filter(Boolean), p_force: true,
+      p_name: input.name, p_passcode: passcode, p_creator: input.creatorId, p_members: input.memberIds.filter(Boolean), p_force: true,
     });
     if (error) throw new Error(error.message);
-    await logAdmin({ action: "create_team", target: input.name, after: { ...input, passcode: "***" } });
+    await logAdmin({ action: "create_team", target: input.name, after: input });
     return data as string;
   });
 }
@@ -359,7 +361,7 @@ export async function renameTeam(teamId: string, name: string, reason?: string) 
 export async function addMember(teamId: string, studentId: string, reason?: string) {
   return act(async () => {
     const { count } = await db().from("team_members").select("*", { count: "exact", head: true }).eq("team_id", teamId);
-    if ((count ?? 0) >= 3) throw new Error("Teams have at most 3 members. Remove someone first.");
+    if ((count ?? 0) >= 2) throw new Error("Teams have at most 2 players. Remove someone first.");
     const { error } = await db().from("team_members").insert({ team_id: teamId, student_id: studentId });
     if (error) throw new Error(error.message.includes("student_id") ? "That student is already in a team." : error.message);
     await logAdmin({ action: "add_member", target: teamId, after: { studentId }, reason });
@@ -867,3 +869,74 @@ export async function runSql(sql: string, reason: string) {
 }
 
 export type SlotPick = { slot: SlotCode; genre: GenreCode | null; marketing: number };
+
+// ───────────────────────────── login links ─────────────────────────────
+
+/**
+ * Teams have no login. If a team's laptop loses its session, this issues a fresh hidden
+ * passcode and returns it so the page can build a one-click /resume link.
+ * Each new link replaces the previous one.
+ */
+export async function createLoginLink(teamId: string) {
+  return act(async () => {
+    const { data: team } = await db().from("teams").select("name").eq("id", teamId).single();
+    if (!team) throw new Error("Team not found.");
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => alphabet[b % alphabet.length]).join("");
+    const { error } = await db().rpc("set_team_passcode", { p_team: teamId, p_passcode: code });
+    if (error) throw new Error(error.message);
+    await logAdmin({ action: "create_login_link", target: team.name });
+    return { team: team.name as string, code };
+  });
+}
+
+// ───────────────────────────── reset everything ─────────────────────────────
+
+/** Deletes every game (and its rounds, plans, results, cash), every team, and the audit log. Students and settings stay. */
+export async function resetEverything(confirmText: string, reason: string) {
+  return act(async () => {
+    const r = needReason(reason);
+    if (confirmText.trim().toUpperCase() !== "RESET") throw new Error("Type RESET to confirm.");
+    const games = (must(await db().from("games").select("id")) ?? []) as { id: string }[];
+    const teams = (must(await db().from("teams").select("id")) ?? []) as { id: string }[];
+    if (games.length) must(await db().from("games").delete().in("id", games.map((g) => g.id)));
+    if (teams.length) must(await db().from("teams").delete().in("id", teams.map((t) => t.id)));
+    must(await db().from("admin_log").delete().gte("id", 0));
+    await logAdmin({ action: "reset_everything", after: { games: games.length, teams: teams.length }, reason: r });
+    (await cookies()).delete(SELECTED);
+    return { games: games.length, teams: teams.length };
+  });
+}
+
+// ───────────────────────────── leaderboards ─────────────────────────────
+
+export interface RoundBoardRow { teamId: string; name: string; channel: number; profit: number; viewers: number; revenue: number; costs: number; rank: number }
+
+/** Overall standings plus a leaderboard for every round (admins also see locked, unpublished rounds). */
+export async function getLeaderboards(gameId: string) {
+  return act(async () => {
+    const g = await gameOr404(gameId);
+    const teams = await getGameTeams(gameId);
+    const [rounds, overall, ledger, results] = await Promise.all([
+      getRounds(gameId),
+      standings(g, teams),
+      db().from("ledger").select("team_id, round_no, kind, amount").eq("game_id", gameId).then((r) => (must(r) ?? []) as { team_id: string; round_no: number | null; kind: string; amount: number }[]),
+      db().from("slot_results").select("round_id, team_id, viewers").eq("game_id", gameId).then((r) => (must(r) ?? []) as { round_id: string; team_id: string; viewers: number }[]),
+    ]);
+    const r1 = (x: number) => Math.round(x * 10) / 10;
+    const byRound: Record<number, { status: "published" | "locked" | "upcoming"; rows: RoundBoardRow[] }> = {};
+    for (const round of rounds) {
+      const rows = teams.map((t) => {
+        const mine = ledger.filter((l) => l.team_id === t.id && l.round_no === round.round_no && l.kind !== "start");
+        const revenue = mine.filter((l) => l.kind === "revenue").reduce((a, l) => a + Number(l.amount), 0);
+        const profit = mine.reduce((a, l) => a + Number(l.amount), 0);
+        const viewers = results.filter((x) => x.round_id === round.id && x.team_id === t.id).reduce((a, x) => a + Number(x.viewers), 0);
+        return { teamId: t.id, name: t.name, channel: t.channel, profit: r1(profit), viewers: r1(viewers), revenue: r1(revenue), costs: r1(revenue - profit), rank: 0 };
+      });
+      rows.sort((a, b) => b.profit - a.profit || b.viewers - a.viewers || a.name.localeCompare(b.name));
+      rows.forEach((x, i) => (x.rank = i + 1));
+      byRound[round.round_no] = { status: round.published_at ? "published" : round.locked_at ? "locked" : "upcoming", rows };
+    }
+    return { game: { id: g.id, name: g.name, status: g.status }, overall, byRound };
+  });
+}

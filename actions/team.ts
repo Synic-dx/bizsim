@@ -2,7 +2,7 @@
 
 import { db, must } from "@/lib/supabase";
 import { getTeamId } from "@/lib/session";
-import { computeCash, getGameTeams, getLiveGame, getState, loadPlans, rulesOf, touchGame, type GameRow } from "@/lib/game";
+import { computeCash, getGameTeams, getLiveGame, getState, loadPlans, rulesOf, touchGame, writeStartRows, type GameRow } from "@/lib/game";
 import { buildPublicView, type PublicView } from "@/lib/view";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
 import { SLOT_CODES, type GenreCode, type SlotCode } from "@/lib/constants";
@@ -20,6 +20,8 @@ export type MyPlan = PlanDraft & { version: number; updated_at: string; ready: b
 export interface MyState {
   team: { id: string; name: string; members: { name: string; roll_no: string }[] };
   joined: boolean;
+  /** why the team isn't in a game yet */
+  waiting?: "no_game" | "started" | "inactive";
   view: PublicView | null;
   me: {
     channel: number;
@@ -49,9 +51,17 @@ export async function getMyState(): Promise<Result<MyState>> {
     if (!teamRow) return { ok: false, error: "LOGGED_OUT" };
     const team = { id: teamRow.id, name: teamRow.name, members: teamRow.team_members.map((m) => m.students) };
 
-    if (!game) return { ok: true, data: { team, joined: false, view: null, me: null } };
+    if (!game) return { ok: true, data: { team, joined: false, waiting: "no_game", view: null, me: null } };
     const { data: gt } = await db().from("game_teams").select("team_id").eq("game_id", game.id).eq("team_id", teamId).maybeSingle();
-    if (!gt) return { ok: true, data: { team, joined: false, view: null, me: null } };
+    if (!gt) {
+      // Registered laptops join the open game automatically (no game code needed).
+      if (game.status !== "open") return { ok: true, data: { team, joined: false, waiting: "started", view: null, me: null } };
+      if (!teamRow.is_active) return { ok: true, data: { team, joined: false, waiting: "inactive", view: null, me: null } };
+      const { error } = await db().from("game_teams").insert({ game_id: game.id, team_id: teamId });
+      if (error && !/duplicate/i.test(error.message)) throw new Error(error.message);
+      await writeStartRows(game, [teamId]);
+      await touchGame(game.id);
+    }
 
     const [{ view, state, teams, round }] = await Promise.all([buildPublicView(game), lastSeen(game.id, teamId)]);
     const showResults = !!round && (state.phase === "results" || state.phase === "halftime" || state.phase === "finished");

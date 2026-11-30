@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
-import { logout } from "@/actions/public";
 import { GENRES, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import { AttackLog, Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
 import {
@@ -31,11 +30,28 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   const offset = view ? view.serverNow - data!.at : 0;
 
   useEffect(() => {
-    if (res && !res.ok && res.error === "LOGGED_OUT") router.replace("/login");
-    if (s && !s.joined) router.replace("/join");
-  }, [res, s, router]);
+    if (res && !res.ok && res.error === "LOGGED_OUT") router.replace("/");
+  }, [res, router]);
   useEffect(() => setGameId(view?.game.id ?? null), [view?.game.id]);
   useEffect(() => setFast(view?.state.phase === "deciding"), [view?.state.phase]);
+
+  if (s && !s.joined) {
+    const msg = {
+      no_game: { title: "Waiting for the host", body: "You're registered. This screen joins the game by itself as soon as the host opens it. Keep this tab open." },
+      started: { title: "The game has started", body: "Joining closed when Round 1 began. Ask an organiser to add your team." },
+      inactive: { title: "Team paused", body: "An organiser has paused your team. Ask them if this is a mistake." },
+    }[s.waiting ?? "no_game"];
+    return (
+      <div className="grid min-h-dvh place-items-center p-6">
+        <div className="max-w-sm text-center">
+          <ColorBars className="mx-auto h-16 w-28 rounded-sm" animated />
+          <div className="label mt-6 text-amber">{s.team.name}</div>
+          <h1 className="display mt-1 text-5xl">{msg.title}</h1>
+          <p className="mt-3 text-ink-300">{msg.body}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!s || !view || !s.me) {
     return (
@@ -141,7 +157,6 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
         <div className="mt-10 flex justify-center gap-2 text-sm">
           <Link href="/leaderboard" className="key key-ghost min-h-9 px-3">Leaderboard</Link>
-          <button className="key key-ghost min-h-9 px-3" onClick={async () => { await logout(); router.push("/login"); }}>Log out</button>
         </div>
       </main>
     </div>

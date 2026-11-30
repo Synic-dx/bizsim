@@ -7,6 +7,6 @@ export const metadata = { title: "My channel" };
 
 export default async function PlayPage() {
   const id = await getTeamId();
-  if (!id) redirect("/login");
+  if (!id) redirect("/");
   return <PlayClient teamId={id} />;
 }

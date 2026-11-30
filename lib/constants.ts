@@ -36,7 +36,7 @@ export const DEFAULT_RULES: Rules = {
   marketing_cap: 40,
   attack_cost: 12,
   min_real_shows: 2,
-  decide_seconds: 480,
+  decide_seconds: 180,
   slot_config: {
     "7PM": { viewers: 120, cost: 8 },
     "8PM": { viewers: 240, cost: 30 },

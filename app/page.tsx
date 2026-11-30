@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EventGuide } from "@/components/EventGuide";
+import { CityNight } from "@/components/CityNight";
 import { Notice, OnAir } from "@/components/ui";
 import { PARTNERS } from "@/lib/constants";
 import { getTeamId } from "@/lib/session";
@@ -59,7 +60,10 @@ export default function Home() {
   return (
     <main className="overflow-x-hidden">
       {/* ── Hero: one screen ── */}
-      <div className="grid min-h-dvh lg:h-dvh lg:grid-cols-[1.15fr_1fr]">
+      <div className="relative isolate grid min-h-dvh lg:h-dvh lg:grid-cols-[1.15fr_1fr]">
+        <CityNight className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" />
+        {/* keep the headline readable over the skyline */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-ink-950/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-ink-950/80 lg:via-ink-950/25 lg:to-ink-950/60" />
         <section className="relative flex flex-col justify-between overflow-hidden border-ink-800 px-6 pb-6 pt-8 sm:px-10 lg:border-r lg:px-14 lg:py-12">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-40 animate-sweep bg-gradient-to-b from-transparent via-white/[0.025] to-transparent" />
           <OnAir live label="Final Round · Live event" className="self-start" />
@@ -99,7 +103,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="flex flex-col bg-ink-900/50 px-5 py-8 sm:px-10 lg:overflow-y-auto lg:py-6">
+        <section className="flex flex-col bg-ink-950/55 px-5 py-8 backdrop-blur-md sm:px-10 lg:overflow-y-auto lg:py-6">
           {/* m-auto centres when it fits and scrolls from the top when it doesn't (items-center would clip the top) */}
           <div className="m-auto flex w-full justify-center">
             <RegisterPane />

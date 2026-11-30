@@ -5,12 +5,12 @@
  * the reveal, and anything a client component imports ends up in the browser bundle.
  * (No `import "server-only"` here only because the unit tests import it directly.)
  *
- * How the shares are made: every slot has a base audience profile; each event nudges
- * some genres up or down (in every slot, or only in the slots it names); the result is
- * clamped and normalised to whole percents that total exactly 100. So the events really
- * are the clue to what viewers want.
+ * How the shares are made: start from the public "normal night" (every genre 15%, the
+ * slot's favourite 25%); each event nudges genres up or down in round numbers (in every
+ * slot, or only in the slots it names). Nudges are zero-sum, so the result is exact; the
+ * clamp + normalise step below only matters for hand-made data that doesn't add up.
  */
-import { GENRE_CODES, ROUND_NOS, SLOT_CODES, type GenreCode, type Ratings, type SlotCode } from "./constants";
+import { GENRE_CODES, ROUND_NOS, SLOT_CODES, normalNight, type GenreCode, type Ratings, type SlotCode } from "./constants";
 
 type Effects = Partial<Record<GenreCode, number>>;
 /** effects apply to every slot; `at` adds extra nudges to specific slots (events that name a time). */
@@ -22,88 +22,83 @@ function nudge(f: Flash, s: SlotCode, g: GenreCode) {
   return (f.effects?.[g] ?? 0) + (f.at?.[s]?.[g] ?? 0);
 }
 
-/** Who watches each slot on an ordinary night (each row totals 100). */
-const BASE: Record<SlotCode, Record<GenreCode, number>> = {
-  "7PM": { NEWS: 24, REALITY: 18, COMEDY: 18, SPORTS: 14, CRIME: 12, DOCU: 14 },
-  "8PM": { NEWS: 12, REALITY: 20, COMEDY: 18, SPORTS: 18, CRIME: 20, DOCU: 12 },
-  "9PM": { NEWS: 12, REALITY: 16, COMEDY: 16, SPORTS: 18, CRIME: 24, DOCU: 14 },
-  "10PM": { NEWS: 18, REALITY: 12, COMEDY: 16, SPORTS: 12, CRIME: 20, DOCU: 22 },
-};
+/** A normal night (public): every genre 15%, each slot's favourite 25%. */
+const BASE = normalNight();
 
 /**
- * Index = round number (0 = practice). Each night has 1-2 themes, and the themes tell the
- * truth: the genre a theme points at really is the one viewers want. Themes are strong and
- * move most genres (up and down), so nights differ a lot from each other.
+ * Index = round number (0 = practice). Each night has 1-2 themes, and the themes tell the truth.
+ * Every nudge is zero-sum in round numbers (a big theme is +20, a smaller one +10 or +15, losers -5),
+ * so the shares are exactly "normal night + nudges" and players can estimate them in their heads.
  */
 export const NIGHTS: Night[] = [
   // 0 · practice
   {
     flashes: [
-      { text: "Monsoon washes out the weekend: everyone is stuck at home", effects: { COMEDY: 18, REALITY: 10, SPORTS: -10, NEWS: -4 } },
+      { text: "Monsoon keeps everyone at home: comedy marathons on every couch", effects: { COMEDY: 10, REALITY: 5, SPORTS: -10, NEWS: -5 } },
     ],
   },
   // 1
   {
     flashes: [
-      { text: "Election results day: the whole country waits for the final count", effects: { NEWS: 28, COMEDY: 6, REALITY: -8, SPORTS: -8, CRIME: -6 } },
+      { text: "Election results day: the whole country waits for the final count", effects: { NEWS: 20, REALITY: -5, SPORTS: -5, CRIME: -5, DOCU: -5 } },
     ],
   },
   // 2
   {
     flashes: [
-      { text: "Cricket World Cup final tonight", effects: { SPORTS: 32, NEWS: 4, REALITY: -8, CRIME: -8, DOCU: -6 } },
-      { text: "The captain's life story premieres at 10 PM", at: { "10PM": { DOCU: 14 } } },
+      { text: "Cricket World Cup final tonight", effects: { SPORTS: 20, REALITY: -5, CRIME: -5, DOCU: -5, COMEDY: -5 } },
+      { text: "The captain's life-story documentary airs at 10 PM", at: { "10PM": { DOCU: 10, NEWS: -5, COMEDY: -5 } } },
     ],
   },
   // 3
   {
     flashes: [
-      { text: "Reality show grand finale: the winner is crowned tonight", effects: { REALITY: 28, COMEDY: 6, NEWS: -8, DOCU: -6, CRIME: -4 } },
+      { text: "Reality show grand finale: the winner is crowned tonight", effects: { REALITY: 20, NEWS: -5, DOCU: -5, SPORTS: -5, CRIME: -5 } },
     ],
   },
   // 4
   {
     flashes: [
-      { text: "True crime docuseries takes over social media", effects: { CRIME: 24, DOCU: 14, COMEDY: -6, REALITY: -6, SPORTS: -4 } },
+      { text: "The country's favourite crime thriller airs its series finale", effects: { CRIME: 20, COMEDY: -5, REALITY: -5, SPORTS: -5, NEWS: -5 } },
     ],
   },
   // 5
   {
     flashes: [
-      { text: "Stock market crash wipes out savings", effects: { NEWS: 24, DOCU: 8, COMEDY: -8, REALITY: -6 } },
-      { text: "Heatwave: all outdoor matches cancelled", effects: { SPORTS: -10, COMEDY: 6 } },
+      { text: "Stock market crash wipes out savings", effects: { NEWS: 15, COMEDY: -5, REALITY: -5, CRIME: -5 } },
+      { text: "Heatwave: all outdoor matches cancelled", effects: { SPORTS: -10, COMEDY: 5, DOCU: 5 } },
     ],
   },
   // 6
   {
     flashes: [
-      { text: "National comedy festival opens: every big comedian in one weekend", effects: { COMEDY: 30, REALITY: 6, NEWS: -8, CRIME: -8, DOCU: -4 } },
+      { text: "National comedy festival opens: every big comedian in one weekend", effects: { COMEDY: 20, NEWS: -5, CRIME: -5, DOCU: -5, SPORTS: -5 } },
     ],
   },
   // 7
   {
     flashes: [
-      { text: "First crewed mission lands on the Moon", effects: { DOCU: 28, NEWS: 10, CRIME: -8, REALITY: -6, COMEDY: -4 } },
+      { text: "Moon landing documentary special: never-seen footage tonight", effects: { DOCU: 20, REALITY: -5, CRIME: -5, COMEDY: -5, SPORTS: -5 } },
     ],
   },
   // 8
   {
     flashes: [
-      { text: "Olympics opening week: medal events all evening", effects: { SPORTS: 24, DOCU: 8, CRIME: -6, REALITY: -6 } },
-      { text: "Dating show star caught in a cheating scandal", effects: { REALITY: 14, NEWS: 4, COMEDY: -4 } },
+      { text: "Olympics opening week: medal events all evening", effects: { SPORTS: 15, CRIME: -5, COMEDY: -5, NEWS: -5 } },
+      { text: "Dating show star caught in a cheating scandal", effects: { REALITY: 10, DOCU: -5, NEWS: -5 } },
     ],
   },
   // 9
   {
     flashes: [
-      { text: "Verdict day in the murder trial of the decade", effects: { CRIME: 26, NEWS: 12, COMEDY: -8, SPORTS: -6, REALITY: -4 } },
+      { text: "Murder-mystery series reveals the killer tonight", effects: { CRIME: 20, COMEDY: -5, SPORTS: -5, REALITY: -5, DOCU: -5 } },
     ],
   },
   // 10 · finale
   {
     flashes: [
-      { text: "Festival night: families together at home", effects: { COMEDY: 16, REALITY: 16, CRIME: -10, NEWS: -6 } },
-      { text: "Kabaddi league final from 8 PM", at: { "8PM": { SPORTS: 18 }, "9PM": { SPORTS: 14 } } },
+      { text: "Festival night: families together at home", effects: { COMEDY: 10, REALITY: 10, CRIME: -5, NEWS: -5, DOCU: -5, SPORTS: -5 } },
+      { text: "Kabaddi league final from 8 PM", at: { "8PM": { SPORTS: 15, CRIME: -5, DOCU: -5, NEWS: -5 }, "9PM": { SPORTS: 15, CRIME: -5, DOCU: -5, NEWS: -5 } } },
     ],
   },
 ];

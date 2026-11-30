@@ -91,3 +91,15 @@ export const PARTNERS = ["Analytica", "Appl-i", "180DC", "Econom-i"] as const;
 export function splitEvents(headline: string | null | undefined): string[] {
   return (headline ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 }
+
+/**
+ * The "normal night" players estimate from (public, easy to remember):
+ * every genre 15%, and each slot's favourite genre 25%. Events move shares up or down from here.
+ */
+export const NORMAL_SHARE = 15;
+export const FAVOURITE_SHARE = 25;
+export const SLOT_FAVOURITE: Record<SlotCode, GenreCode> = { "7PM": "NEWS", "8PM": "SPORTS", "9PM": "CRIME", "10PM": "DOCU" };
+export const normalNight = (): Ratings =>
+  Object.fromEntries(
+    SLOT_CODES.map((s) => [s, Object.fromEntries(GENRE_CODES.map((g) => [g, g === SLOT_FAVOURITE[s] ? FAVOURITE_SHARE : NORMAL_SHARE]))]),
+  ) as Ratings;

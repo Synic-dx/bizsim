@@ -105,7 +105,7 @@ const ROUND: Step[] = [
     body: (
       <>
         <p>
-          A few events appear: a big match, breaking news, a viral show. They hint at what each slot&apos;s audience wants, but {b("the exact numbers stay hidden until the round locks")}. Watch the times: an event at 9 PM only moves 9 PM. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
+          A few events appear: a big match, breaking news, a viral show. On a {b("normal night")} every genre gets {b("15%")} of a slot&apos;s viewers and the slot&apos;s favourite gets {b("25%")} (7 PM News, 8 PM Sports, 9 PM Crime, 10 PM Docu). Events push genres up or down from there: a big event can add 20 points. {b("The exact numbers stay hidden until the round locks")}. Watch the times: an event at 9 PM only moves 9 PM. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
           cost more:
         </p>
         <Table
@@ -473,7 +473,7 @@ export function EventGuide() {
             <Bullets
               items={[
                 <>Start with {b("₹200 Cr")}. Every viewer pays {b("₹1 Cr")}.</>,
-                <>Read what&apos;s going on to guess what viewers want. The real shares are shown after the round locks.</>,
+                <>Normal night: every genre 15%, slot favourite 25% (7 News · 8 Sports · 9 Crime · 10 Docu). Adjust for what&apos;s going on; real shares shown after the lock.</>,
                 <>Pick a show for each slot, with {b("at least 2 real shows")}. Reruns are free but earn nothing.</>,
                 <>Shows cost ₹{cfg["7PM"].cost} / ₹{cfg["8PM"].cost} / ₹{cfg["9PM"].cost} / ₹{cfg["10PM"].cost} Cr at 7 / 8 / 9 / 10 PM.</>,
                 <>Alone on a genre = all its viewers. Shared = split, mostly by marketing.</>,

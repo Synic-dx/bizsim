@@ -1,6 +1,6 @@
 "use client";
 
-import { GENRES, GENRE_CODES, SLOT_CODES, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
+import { FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
 import type { RevealSlot, StandingRow } from "@/lib/game";
 import { Channel, CountUp, Money, cx, fmt } from "./ui";
 
@@ -237,6 +237,29 @@ export function WhatsGoingOn({ events, size = "md", compact }: { events: string[
           </li>
         ))}
       </ol>
+      <NormalNight size={size} compact={compact} />
+    </div>
+  );
+}
+
+/** The public baseline players estimate from: tonight's events push genres up or down from here. */
+export function NormalNight({ size = "md", compact }: { size?: "md" | "xl"; compact?: boolean }) {
+  const xl = size === "xl";
+  return (
+    <div className={cx("border-t border-ink-700 bg-ink-850", xl ? "px-6 py-4" : compact ? "px-4 py-2" : "px-4 py-3")}>
+      <div className={cx("text-ink-300", xl ? "text-2xl" : compact ? "text-xs" : "text-sm")}>
+        <span className="font-semibold text-paper">Normal night:</span> every genre {NORMAL_SHARE}%, each slot&apos;s favourite {FAVOURITE_SHARE}%.
+        {compact ? null : <> Tonight&apos;s events push genres up or down from here.</>}
+      </div>
+      <div className={cx("mt-1.5 flex flex-wrap gap-x-4 gap-y-1", xl ? "text-2xl" : compact ? "text-xs" : "text-sm")}>
+        {SLOT_CODES.map((s) => (
+          <span key={s} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="num text-ink-400">{SLOT_LABEL[s]}</span>
+            <span className={cx("rounded-[2px]", xl ? "size-3" : "size-2")} style={{ background: GENRES[SLOT_FAVOURITE[s]].color }} />
+            <span className="text-paper">{GENRES[SLOT_FAVOURITE[s]].short}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

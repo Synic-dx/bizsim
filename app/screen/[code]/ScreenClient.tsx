@@ -3,7 +3,7 @@
 import { SyncButton } from "@/components/SyncButton";
 import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
-import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
+import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, PRACTICE_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS, isPractice, practiceNo } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
 import { AttackLog, Leaderboard, Podium, RevealSlotBoard, SharesTable } from "@/components/game";
 import { Favourites, NewsIntro, WhatsGoingOn } from "@/components/news";
@@ -40,7 +40,13 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
           <span className="label hidden truncate text-base sm:inline">{view.game.name}</span>
         </div>
         <div className="flex items-center gap-4">
-          {rn !== null ? <span className="label text-base">{rn === 0 ? "Practice round" : `Round ${rn} of ${TOTAL_ROUNDS}`}</span> : null}
+          {rn !== null ? (
+            isPractice(rn) ? (
+              <span className="label rounded bg-amber px-2.5 py-1 text-base text-ink-950">Practice {practiceNo(rn)} of {PRACTICE_ROUNDS} · doesn&apos;t count</span>
+            ) : (
+              <span className="label text-base">Round {rn} of {TOTAL_ROUNDS}</span>
+            )
+          ) : null}
           <OnAir live={phase === "deciding"} label={PHASE_LABEL[phase]} className="text-sm" />
           <SyncButton syncing={syncing} lastSync={lastSync} realtime={realtime} error={liveErr} onRefresh={refresh} className="opacity-60 hover:opacity-100" />
         </div>
@@ -83,12 +89,25 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
           </div>
         ) : null}
 
-        {phase === "results" && view.standings ? (
+        {phase === "results" && isPractice(rn) ? (
+          <div className="flex flex-1 flex-col gap-6">
+            {view.ratings ? <SharesTable ratings={view.ratings} size="xl" /> : null}
+            <div className="grid flex-1 place-items-center text-center">
+              <div>
+                <div className="label text-xl text-amber">Practice {practiceNo(rn!)} of {PRACTICE_ROUNDS} · done</div>
+                <div className="display mt-2 text-[clamp(2.5rem,6vw,6rem)]">Just for practice</div>
+                <p className="mx-auto mt-3 max-w-2xl text-xl text-ink-300">Nothing from practice counts. The leaderboard starts at Round 1, and everyone starts with the same cash.</p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {phase === "results" && !isPractice(rn) && view.standings ? (
           <div className="flex flex-1 flex-col gap-6">
           {view.ratings ? <SharesTable ratings={view.ratings} size="xl" /> : null}
           <div className="grid flex-1 gap-8 lg:grid-cols-[1.7fr_1fr]">
             <div>
-              <div className="display mb-4 text-4xl lg:text-6xl">After {rn === 0 ? "practice" : `round ${rn}`}</div>
+              <div className="display mb-4 text-4xl lg:text-6xl">After round {rn}</div>
               <Leaderboard rows={view.standings} size="xl" limit={12} />
             </div>
             <div>

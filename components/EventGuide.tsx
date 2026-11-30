@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
 import { ColorBars } from "./ui";
 import { cx } from "@/lib/cx";
-import { DEFAULT_RULES, FAVOURITE_BONUS, FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, PARTNERS, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode } from "@/lib/constants";
+import { DEFAULT_RULES, FAVOURITE_BONUS, HALFTIME_AFTER, TOTAL_ROUNDS, FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, PARTNERS, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode } from "@/lib/constants";
 
 const cfg = DEFAULT_RULES.slot_config;
 
@@ -93,8 +93,12 @@ const BEFORE: Step[] = [
   },
   {
     when: "Warm-up",
-    title: "Practice round",
-    body: <p>One round with fake money to learn the controls. Then everyone starts the real game with {b("₹200 Cr")}.</p>,
+    title: "Two practice rounds",
+    body: (
+      <p>
+        Two rounds with practice money to learn the controls. {b("Practice doesn't count:")} the leaderboard won&apos;t change and practice money is wiped. Then everyone starts the real game with {b("₹200 Cr")} in Round 1.
+      </p>
+    ),
   },
 ];
 
@@ -184,16 +188,16 @@ const ROUND: Step[] = [
 
 const AFTER: Step[] = [
   {
-    when: "After Round 5",
+    when: `After Round ${HALFTIME_AFTER}`,
     title: "Half-time",
     body: <p>A short break with the leaderboard on screen. Then seven more rounds.</p>,
   },
   {
-    when: "After Round 10",
+    when: `After Round ${TOTAL_ROUNDS}`,
     title: "Most cash wins",
     body: (
       <>
-        <p>The channel with the most cash after Round 10 wins. On a tie, more total viewers wins.</p>
+        <p>The channel with the most cash after Round {TOTAL_ROUNDS} wins. On a tie, more total viewers wins.</p>
         <Box className="flex items-end justify-center gap-2 px-4 pb-0 pt-4">
           {[
             [2, "h-14"],
@@ -424,7 +428,7 @@ export function EventGuide() {
         <div className="label text-amber">How to play</div>
         <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">Run a TV channel</h2>
         <p className="mx-auto mt-4 max-w-xl text-ink-300">
-          Each night, choose what to air in 4 time slots. Win viewers, earn money, avoid crowded genres. Most cash after 10 nights wins.
+          Each night, choose what to air in 4 time slots. Win viewers, earn money, avoid crowded genres. Most cash after {TOTAL_ROUNDS} nights wins.
         </p>
       </Reveal>
       <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
@@ -432,7 +436,7 @@ export function EventGuide() {
           ["₹200 Cr", "to start"],
           ["₹1 Cr", "per viewer"],
           ["3 min", "to decide"],
-          ["10 nights", "most cash wins"],
+          [`${TOTAL_ROUNDS} nights`, "most cash wins"],
         ].map(([v, l], i) => (
           <Reveal key={l} from="up" delay={i * 90}>
             <div className="panel p-4 text-center">
@@ -465,7 +469,7 @@ export function EventGuide() {
       </div>
 
       <div className="mt-10">
-        <Chapter eyebrow="Part 2" title="Every round" sub="About 10 minutes, 10 times." />
+        <Chapter eyebrow="Part 2" title="Every round" sub={`About 10 minutes, ${TOTAL_ROUNDS} times (after 2 practice rounds).`} />
         <Timeline steps={ROUND} start={BEFORE.length + 1} />
       </div>
 
@@ -481,7 +485,7 @@ export function EventGuide() {
 
       {/* How the money works: presenter walkthrough */}
       <div className="mt-16">
-        <Chapter eyebrow="For the walkthrough" title="How the money works" sub="Real numbers to talk through before the practice round." />
+        <Chapter eyebrow="For the walkthrough" title="How the money works" sub="Real numbers to talk through before the practice rounds." />
         <div className="mx-auto grid max-w-4xl gap-3">
           {DEMOS.map((d, i) => (
             <Reveal key={d.title} from={i % 2 ? "right" : "left"} className="min-w-0">

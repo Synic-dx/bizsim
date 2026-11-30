@@ -5,7 +5,7 @@ import { getTeamId } from "@/lib/session";
 import { computeCash, getGameTeams, getLiveGame, getState, loadPlans, rulesOf, touchGame, type GameRow } from "@/lib/game";
 import { buildPublicView, type PublicView } from "@/lib/view";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
-import { SLOT_CODES, type GenreCode, type SlotCode } from "@/lib/constants";
+import { isPractice, SLOT_CODES, type GenreCode, type SlotCode } from "@/lib/constants";
 import type { Result } from "./public";
 
 export interface MyResults {
@@ -68,7 +68,7 @@ export async function getMyState(): Promise<Result<MyState>> {
       showResults ? myResults(game, round!.id, round!.round_no, teamId, teams.map((t) => ({ id: t.id, name: t.name }))) : Promise.resolve(null),
     ]);
     const c = cashOf(teamId);
-    const cash = state.round_no === 0 ? c.practice : c.spend;
+    const cash = isPractice(state.round_no) ? c.practice : c.spend;
     const p = plans?.get(teamId);
     const plan: MyPlan | null = p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at, ready: p.ready } : null;
 
@@ -130,7 +130,7 @@ export async function savePlan(plan: PlanDraft): Promise<Result<{ version: numbe
 
     const cashOf = await computeCash(game);
     const c = cashOf(teamId);
-    const cash = state.round_no === 0 ? c.practice : c.spend;
+    const cash = isPractice(state.round_no) ? c.practice : c.spend;
     const err = validatePlan(clean, {
       rules: rulesOf(game),
       cash,

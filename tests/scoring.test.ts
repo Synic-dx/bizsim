@@ -168,9 +168,9 @@ describe("edge cases", () => {
     expect(slotProfit(r, "A", "7PM").viewers).toBe(30);
     expect(slotProfit(r, "B", "7PM").viewers).toBe(30);
   });
-  it("default nights: practice + 10 rounds, every slot sums to 100 in whole percents", () => {
-    expect(SAMPLE_NIGHTS).toHaveLength(11);
-    for (const n of SAMPLE_NIGHTS)
+  it("default nights: 2 practice + 7 rounds, every slot sums to 100 in whole percents", () => {
+    expect(Object.keys(SAMPLE_NIGHTS)).toHaveLength(9);
+    for (const n of Object.values(SAMPLE_NIGHTS))
       for (const s of SLOT_CODES) {
         const vals = GENRE_CODES.map((g) => n.ratings[s][g]);
         expect(vals.reduce((a, b) => a + b, 0)).toBe(100);
@@ -181,13 +181,13 @@ describe("edge cases", () => {
 
 describe("default nights follow what's going on", () => {
   it("every round's events move at least 4 genres", () => {
-    for (const n of NIGHTS) {
+    for (const n of Object.values(NIGHTS)) {
       const moved = new Set(n.flashes.flatMap((f) => [...Object.keys(f.effects ?? {}), ...Object.values(f.at ?? {}).flatMap((e) => Object.keys(e ?? {}))]));
       expect(moved.size).toBeGreaterThanOrEqual(4);
     }
   });
   it("every night has 1 or 2 themes", () => {
-    for (const n of NIGHTS) expect(n.flashes.length === 1 || n.flashes.length === 2).toBe(true);
+    for (const n of Object.values(NIGHTS)) expect(n.flashes.length === 1 || n.flashes.length === 2).toBe(true);
   });
   it("the genre an event boosts gains share versus an ordinary night", () => {
     // round 2: World Cup final puts Sports on top in every slot

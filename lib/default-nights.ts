@@ -26,82 +26,71 @@ function nudge(f: Flash, s: SlotCode, g: GenreCode) {
 const BASE = normalNight();
 
 /**
- * Index = round number (0 = practice). Each night has 1-2 themes, and the themes tell the truth.
- * Every nudge is zero-sum in round numbers (a big theme is +20, a smaller one +10 or +15, losers -5),
- * so the shares are exactly "normal night + nudges" and players can estimate them in their heads.
+ * Keyed by round number: -1 and 0 are the two practice rounds, 1..7 the real game.
+ * Each night has 1-2 themes, and the themes tell the truth. Every nudge is zero-sum in round
+ * numbers (a big theme is +20, a smaller one +10 or +15, losers -5), so the shares are exactly
+ * "normal night + nudges" and players can estimate them in their heads.
  */
-export const NIGHTS: Night[] = [
-  // 0 · practice
-  {
+export const NIGHTS: Record<number, Night> = {
+  // practice 1 · one simple theme that moves every slot
+  [-1]: {
     flashes: [
       { text: "Monsoon keeps everyone at home: comedy marathons on every couch", effects: { COMEDY: 10, REALITY: 5, SPORTS: -10, NEWS: -5 } },
     ],
   },
-  // 1
-  {
+  // practice 2 · events that name a time only move that slot
+  0: {
+    flashes: [
+      { text: "Local derby kicks off at 8 PM", at: { "8PM": { SPORTS: 15, CRIME: -5, DOCU: -5, REALITY: -5 } } },
+      { text: "Ministry scandal: special bulletin at 7 PM", at: { "7PM": { NEWS: 10, COMEDY: -5, REALITY: -5 } } },
+    ],
+  },
+  // 1 · the opener: one clear story
+  1: {
     flashes: [
       { text: "Election results day: the whole country waits for the final count", effects: { NEWS: 20, REALITY: -5, SPORTS: -5, CRIME: -5, DOCU: -5 } },
     ],
   },
-  // 2
-  {
+  // 2 · the biggest night in sport, plus a late twist for Docu
+  2: {
     flashes: [
       { text: "Cricket World Cup final tonight", effects: { SPORTS: 20, REALITY: -5, CRIME: -5, DOCU: -5, COMEDY: -5 } },
       { text: "The captain's life-story documentary airs at 10 PM", at: { "10PM": { DOCU: 10, NEWS: -5, COMEDY: -5 } } },
     ],
   },
   // 3
-  {
-    flashes: [
-      { text: "Reality show grand finale: the winner is crowned tonight", effects: { REALITY: 20, NEWS: -5, DOCU: -5, SPORTS: -5, CRIME: -5 } },
-    ],
-  },
-  // 4
-  {
-    flashes: [
-      { text: "The country's favourite crime thriller airs its series finale", effects: { CRIME: 20, COMEDY: -5, REALITY: -5, SPORTS: -5, NEWS: -5 } },
-    ],
-  },
-  // 5
-  {
-    flashes: [
-      { text: "Stock market crash wipes out savings", effects: { NEWS: 15, COMEDY: -5, REALITY: -5, CRIME: -5 } },
-      { text: "Heatwave: all outdoor matches cancelled", effects: { SPORTS: -10, COMEDY: 5, DOCU: 5 } },
-    ],
-  },
-  // 6
-  {
+  3: {
     flashes: [
       { text: "National comedy festival opens: every big comedian in one weekend", effects: { COMEDY: 20, NEWS: -5, CRIME: -5, DOCU: -5, SPORTS: -5 } },
     ],
   },
-  // 7
-  {
+  // 4 · last round before half-time
+  4: {
     flashes: [
       { text: "Moon landing documentary special: never-seen footage tonight", effects: { DOCU: 20, REALITY: -5, CRIME: -5, COMEDY: -5, SPORTS: -5 } },
     ],
   },
-  // 8
-  {
+  // 5 · two stories pulling different ways
+  5: {
     flashes: [
       { text: "Olympics opening week: medal events all evening", effects: { SPORTS: 15, CRIME: -5, COMEDY: -5, NEWS: -5 } },
       { text: "Dating show star caught in a cheating scandal", effects: { REALITY: 10, DOCU: -5, NEWS: -5 } },
     ],
   },
-  // 9
-  {
+  // 6
+  6: {
     flashes: [
       { text: "Murder-mystery series reveals the killer tonight", effects: { CRIME: 20, COMEDY: -5, SPORTS: -5, REALITY: -5, DOCU: -5 } },
     ],
   },
-  // 10 · finale
-  {
+  // 7 · finale: everything at once
+  7: {
     flashes: [
       { text: "Festival night: families together at home", effects: { COMEDY: 10, REALITY: 10, CRIME: -5, NEWS: -5, DOCU: -5, SPORTS: -5 } },
       { text: "Kabaddi league final from 8 PM", at: { "8PM": { SPORTS: 15, CRIME: -5, DOCU: -5, NEWS: -5 }, "9PM": { SPORTS: 15, CRIME: -5, DOCU: -5, NEWS: -5 } } },
     ],
   },
-];
+};
 
 /** Base profile + event nudges, clamped and rounded to whole percents totalling 100. */
 export function sharesFor(night: Night): Ratings {
@@ -138,8 +127,8 @@ export function spikeFor(night: Night): GenreCode | null {
 /** Events are stored in rounds.headline, one per line. */
 export const joinFlashes = (n: Night) => n.flashes.map((f) => f.text).join("\n");
 
-export const DEFAULT_NIGHTS: { headline: string; spike: GenreCode | null; ratings: Ratings }[] = ROUND_NOS.map((n) => ({
-  headline: joinFlashes(NIGHTS[n]),
-  spike: spikeFor(NIGHTS[n]),
-  ratings: sharesFor(NIGHTS[n]),
-}));
+export type DefaultNight = { headline: string; spike: GenreCode | null; ratings: Ratings };
+/** Keyed by round number (-1, 0 practice; 1..7 real). */
+export const DEFAULT_NIGHTS: Record<number, DefaultNight> = Object.fromEntries(
+  ROUND_NOS.map((n) => [n, { headline: joinFlashes(NIGHTS[n]), spike: spikeFor(NIGHTS[n]), ratings: sharesFor(NIGHTS[n]) }]),
+);

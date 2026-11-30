@@ -9,10 +9,7 @@ import {
   type GameRow, type StateRow,
 } from "@/lib/game";
 import { buildPublicView } from "@/lib/view";
-import {
-  DEFAULT_RULES, GENRE_CODES, PLAY_ROUNDS, ROUND_NOS, SLOT_CODES,
-  type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
-} from "@/lib/constants";
+import { DEFAULT_RULES, GENRE_CODES, isPractice, PLAY_ROUNDS, ROUND_NOS, SLOT_CODES, type GenreCode, type Phase, type Ratings, type Rules, type SlotCode } from "@/lib/constants";
 import { validatePlan, type PlanDraft } from "@/lib/rules";
 import type { Result } from "./public";
 
@@ -461,7 +458,7 @@ export async function botsPlay(gameId: string) {
     const rules = rulesOf(g);
     let saved = 0;
     for (const b of bots) {
-      const c = state.round_no === 0 ? cash(b.id).practice : cash(b.id).spend;
+      const c = isPractice(state.round_no) ? cash(b.id).practice : cash(b.id).spend;
       for (let attempt = 0; attempt < 20; attempt++) {
         const plan: PlanDraft = { slots: {} as PlanDraft["slots"], attack: null };
         for (const s of SLOT_CODES) {
@@ -577,7 +574,7 @@ export async function getLiveControl(gameId: string) {
         const p = plans.get(t.id);
         return {
           ...t,
-          cash: state.round_no === 0 ? c.practice : c.spend,
+          cash: isPractice(state.round_no) ? c.practice : c.spend,
           boardCash: c.board,
           plan: p ? { slots: p.slots, attack: p.attack, version: p.version, updated_at: p.updated_at, ready: p.ready } : null,
         };
@@ -708,7 +705,7 @@ export async function adminEditPlan(gameId: string, teamId: string, roundNo: num
     if (!skipValidation) {
       const teams = await getGameTeams(gameId);
       const cash = (await computeCash(g))(teamId);
-      const err = validatePlan(plan, { rules: rulesOf(g), cash: roundNo === 0 ? cash.practice : cash.spend + 1e6, myTeamId: teamId, validTargets: teams.filter((t) => t.id !== teamId).map((t) => t.id) });
+      const err = validatePlan(plan, { rules: rulesOf(g), cash: isPractice(roundNo) ? cash.practice : cash.spend + 1e6, myTeamId: teamId, validTargets: teams.filter((t) => t.id !== teamId).map((t) => t.id) });
       if (err) throw new Error(err);
     }
     const before = (await loadPlans(round.id)).get(teamId) ?? null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FAVOURITE_BONUS, GENRES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL } from "@/lib/constants";
+import { FAVOURITE_BONUS, GENRES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, isPractice, practiceNo, roundName } from "@/lib/constants";
 import type { PastNight } from "@/lib/view";
 import { SharesTable } from "./game";
 import { cx } from "./ui";
@@ -10,7 +10,7 @@ type Size = "md" | "xl";
 const SERIF = { fontFamily: 'Georgia, "Times New Roman", Times, serif' };
 
 function roundTitle(n: number | null | undefined) {
-  return n === 0 ? "Practice edition" : n ? `Round ${n} edition` : "Tonight's edition";
+  return n === null || n === undefined ? "Tonight's edition" : isPractice(n) ? `Practice ${practiceNo(n)} edition` : `Round ${n} edition`;
 }
 
 /** The newspaper page. `typed` (chars shown so far) is used by the intro's type-in animation. */
@@ -206,7 +206,7 @@ export function PastNights({ past }: { past: PastNight[] }) {
               onClick={() => setSel(i)}
               className={cx("rounded px-2.5 py-1 text-xs transition-colors", i === sel ? "bg-amber text-ink-950" : "bg-ink-800 text-ink-300 hover:bg-ink-700")}
             >
-              {x.round_no === 0 ? "Practice" : `Round ${x.round_no}`}
+              {roundName(x.round_no)}
             </button>
           ))}
         </div>

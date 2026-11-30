@@ -68,12 +68,23 @@ export const PHASE_LABEL: Record<Phase, string> = {
 
 export type Ratings = Record<SlotCode, Record<GenreCode, number>>;
 
-/** Game length: a practice round (0) plus TOTAL_ROUNDS scored rounds, half-time after HALFTIME_AFTER. */
-export const TOTAL_ROUNDS = 10;
-export const HALFTIME_AFTER = 5;
-export const ROUND_NOS = Array.from({ length: TOTAL_ROUNDS + 1 }, (_, i) => i); // 0..10
-export const PLAY_ROUNDS = ROUND_NOS.slice(1); // 1..10
-export const roundName = (n: number) => (n === 0 ? "Practice" : `Round ${n}`);
+/**
+ * Game length: PRACTICE_ROUNDS practice rounds, numbered -1 and 0 (so real rounds keep 1..N),
+ * then TOTAL_ROUNDS scored rounds, half-time after HALFTIME_AFTER.
+ * Practice never counts: practice money is separate and the leaderboard only uses rounds >= 1.
+ */
+export const PRACTICE_ROUNDS = 2;
+export const FIRST_ROUND = 1 - PRACTICE_ROUNDS; // -1
+export const TOTAL_ROUNDS = 7;
+export const HALFTIME_AFTER = 4;
+export const ROUND_NOS = Array.from({ length: TOTAL_ROUNDS + PRACTICE_ROUNDS }, (_, i) => i + FIRST_ROUND); // -1..7
+export const PLAY_ROUNDS = ROUND_NOS.filter((n) => n >= 1); // 1..7
+export const isPractice = (n: number | null | undefined) => n !== null && n !== undefined && n <= 0;
+/** 1 or 2 for the practice rounds. */
+export const practiceNo = (n: number) => n - FIRST_ROUND + 1;
+export const roundName = (n: number) => (isPractice(n) ? `Practice ${practiceNo(n)}` : `Round ${n}`);
+/** Short label for round pickers: P1, P2, R1… */
+export const roundShort = (n: number) => (isPractice(n) ? `P${practiceNo(n)}` : `R${n}`);
 
 export function emptyRatings(): Ratings {
   const r = {} as Ratings;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EventGuide } from "@/components/EventGuide";
 import { CityNight } from "@/components/CityNight";
 import { Notice, OnAir } from "@/components/ui";
-import { PARTNERS } from "@/lib/constants";
+import { PARTNERS, TOTAL_ROUNDS } from "@/lib/constants";
 import { getTeamId } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import { registrationOpen } from "@/actions/public";
@@ -85,7 +85,7 @@ export default function Home() {
               ))}
             </p>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-400 sm:text-base">
-              Run a TV channel for 10 nights. Pick shows, spend on marketing, attack rivals. Most cash wins.
+              Run a TV channel for {TOTAL_ROUNDS} nights. Pick shows, spend on marketing, attack rivals. Most cash wins.
             </p>
           </div>
 

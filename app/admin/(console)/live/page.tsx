@@ -89,7 +89,7 @@ export default function LivePage() {
             <div>
               <div className="flex flex-wrap items-center gap-3">
                 <OnAir live={st.phase === "deciding" && !paused} label={PHASE_LABEL[st.phase]} />
-                <span className="label">{st.round_no === null ? "Before practice" : st.round_no === 0 ? "Practice round" : `Round ${st.round_no} of ${TOTAL_ROUNDS}`}</span>
+                <span className="label">{st.round_no === null ? "Before practice" : st.round_no < 1 ? `${roundName(st.round_no)} · not counted` : `Round ${st.round_no} of ${TOTAL_ROUNDS}`}</span>
                 {st.phase === "revealing" ? <span className="label">Showing {SLOT_LABEL[SLOT_CODES[st.reveal_slot]]}</span> : null}
               </div>
               {live.view.round?.events.length ? (
@@ -120,7 +120,7 @@ export default function LivePage() {
                 <Button
                   variant="ghost"
                   onClick={async () => {
-                    if (!await confirmBox("Skip the practice round and start Round 1 now?")) return;
+                    if (!await confirmBox("Skip practice and start Round 1 now?")) return;
                     await run(forceState(game.id, { phase: "lobby", round_no: 0, reveal_slot: 0 }, "Skip practice"));
                     await run(advancePhase(game.id), "Round 1 started");
                     refresh();

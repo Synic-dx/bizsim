@@ -1,4 +1,4 @@
-import { HALFTIME_AFTER, TOTAL_ROUNDS, type Phase } from "./constants";
+import { FIRST_ROUND, HALFTIME_AFTER, TOTAL_ROUNDS, roundName, type Phase } from "./constants";
 
 export interface StateLike {
   phase: Phase;
@@ -30,8 +30,8 @@ export function nextStep(s: StateLike, status: string): NextStep {
     case "lobby":
       if (status === "draft") return { label: "Open for joining", action: "none" };
       return r === null || r === undefined
-        ? { label: "Start practice round", action: "start_round", nextRound: 0 }
-        : { label: `Start round ${r + 1}`, action: "start_round", nextRound: r + 1 };
+        ? { label: `Start ${roundName(FIRST_ROUND).toLowerCase()}`, action: "start_round", nextRound: FIRST_ROUND }
+        : { label: `Start ${roundName(r + 1).toLowerCase()}`, action: "start_round", nextRound: r + 1 };
     case "ratings":
       return { label: "Start timer", action: "start_timer" };
     case "deciding":
@@ -43,7 +43,7 @@ export function nextStep(s: StateLike, status: string): NextStep {
         ? { label: `Next slot (${["7 PM", "8 PM", "9 PM", "10 PM"][s.reveal_slot + 1]})`, action: "next_slot" }
         : { label: "Publish results", action: "publish" };
     case "results":
-      if (r === 0) return { label: "Start round 1", action: "start_round", nextRound: 1 };
+      if (r !== null && r !== undefined && r < 1) return { label: `Start ${roundName(r + 1).toLowerCase()}`, action: "start_round", nextRound: r + 1 };
       if (r === HALFTIME_AFTER) return { label: "Half-time", action: "halftime" };
       if (r === TOTAL_ROUNDS) return { label: "Finish game", action: "finish" };
       return { label: `Start round ${(r ?? 0) + 1}`, action: "start_round", nextRound: (r ?? 0) + 1 };

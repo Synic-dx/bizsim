@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
-import { PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
+import { PHASE_LABEL, PLAY_ROUNDS, PRACTICE_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS, isPractice, practiceNo, roundName } from "@/lib/constants";
 import { AttackLog, Leaderboard, RevealSlotBoard, SharesTable } from "@/components/game";
 import { Favourites, NewsIntro, PastNights, WhatsGoingOn } from "@/components/news";
 import {
@@ -79,18 +79,21 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   const me = s.me;
   const phase = view.state.phase;
   const rn = view.state.round_no;
-  const roundLabel = rn === 0 ? "Practice" : rn ? `Round ${rn} / ${TOTAL_ROUNDS}` : "Lobby";
+  const practice = isPractice(rn);
+  const roundLabel = rn === null || rn === undefined ? "Lobby" : practice ? `Practice ${practiceNo(rn)} / ${PRACTICE_ROUNDS}` : `Round ${rn} / ${TOTAL_ROUNDS}`;
 
   return (
     <div className="min-h-dvh">
       <StaticBurst k={`${phase}-${rn}-${view.state.reveal_slot}`} />
-      <TopBar name={s.team.name} channel={me.channel} cash={me.cash} practice={rn === 0} phase={phase} sync={sync} />
+      <TopBar name={s.team.name} channel={me.channel} cash={me.cash} practice={practice} phase={phase} sync={sync} />
 
       <main className="mx-auto max-w-2xl px-3 pb-10 pt-3">
         <div className="mb-3 flex items-center justify-between px-1">
           <span className="label">{roundLabel}</span>
           <span className="label truncate pl-3">{view.game.name}</span>
         </div>
+
+        {practice && phase !== "lobby" ? <PracticeBanner n={practiceNo(rn!)} /> : null}
 
         {syncProblem ? <div className="mb-3"><Notice tone="warn">Connection is shaky. Retrying… Your choices are kept.</Notice></div> : null}
 
@@ -143,7 +146,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
           <div className="space-y-4">
             {view.ratings ? <SharesTable ratings={view.ratings} /> : null}
             {me.results ? <ProfitCard r={me.results} cash={me.cash} /> : <Empty title="No results">Results for this round are missing. Ask the host.</Empty>}
-            <Standings s={s} teamId={teamId} />
+            {practice ? null : <Standings s={s} teamId={teamId} />}
           </div>
         ) : null}
 
@@ -246,7 +249,7 @@ function Lobby({ s }: { s: MyState }) {
         <div className="relative">
           <ColorBars className="aspect-[16/9] w-full sm:aspect-[16/7]" animated />
           <div className="absolute inset-x-4 bottom-4 rounded bg-ink-950/85 px-4 py-3 backdrop-blur-sm">
-            <div className="label text-amber">{after === 0 ? "Practice over" : "Standby"}</div>
+            <div className="label text-amber">{isPractice(after) ? "Practice over" : "Standby"}</div>
             <div className="display text-3xl sm:text-4xl">Waiting for the host</div>
           </div>
         </div>
@@ -260,7 +263,7 @@ function Lobby({ s }: { s: MyState }) {
           <div className="bg-ink-900 p-4">
             <div className="label">Starting cash</div>
             <div className="mt-1 text-3xl font-semibold"><Money value={view.rules.start_cash} /></div>
-            {after === 0 ? <div className="mt-1 text-xs text-ink-400">Practice money is wiped. Everyone starts fresh.</div> : null}
+            {isPractice(after) ? <div className="mt-1 text-xs text-ink-400">Practice money is wiped. Everyone starts fresh.</div> : null}
           </div>
         </div>
       </Panel>
@@ -306,7 +309,7 @@ function ProfitCard({ r, cash }: { r: MyResults; cash: number }) {
   return (
     <Panel className="overflow-hidden" rack>
       <div className="p-5 pb-3">
-        <div className="label">{r.round_no === 0 ? "Practice round" : `Round ${r.round_no}`} profit</div>
+        <div className="label">{roundName(r.round_no)} profit{isPractice(r.round_no) ? " (practice, not counted)" : ""}</div>
         <div className={cx("display mt-1 text-6xl sm:text-7xl", r.total >= 0 ? "text-up" : "text-down")}>
           <CountUp value={r.total} duration={1200} render={(v) => <Money value={v} sign />} />
         </div>
@@ -403,5 +406,15 @@ function Standings({ s, teamId }: { s: MyState; teamId: string }) {
         </Panel>
       ) : null}
     </>
+  );
+}
+
+/** Shown on every practice screen so nobody thinks it counts. */
+function PracticeBanner({ n }: { n: number }) {
+  return (
+    <div className="mb-3 flex items-start gap-3 rounded-md border border-amber/50 bg-amber/[0.08] px-4 py-3">
+      <span className="label mt-0.5 shrink-0 rounded bg-amber px-2 py-0.5 text-ink-950">Practice {n}/{PRACTICE_ROUNDS}</span>
+      <p className="text-sm text-ink-200">Practice only: nothing here counts and the leaderboard won&apos;t change. Real money and scoring start in Round 1.</p>
+    </div>
   );
 }

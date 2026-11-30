@@ -6,7 +6,7 @@ import { NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
 import { Leaderboard } from "@/components/game";
 import { Channel, Empty, Money, Panel, cx, fmt } from "@/components/ui";
 import { feed, useLive } from "@/components/useLive";
-import { PLAY_ROUNDS, ROUND_NOS, roundName } from "@/lib/constants";
+import { PLAY_ROUNDS, ROUND_NOS, roundName, roundShort } from "@/lib/constants";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getLeaderboards>> extends infer R ? (R extends { ok: true; data: infer D } ? D : never) : never>;
 
@@ -57,7 +57,7 @@ export default function LeaderboardsPage() {
                       round === n ? "bg-paper text-ink-950" : st === "published" ? "bg-ink-700 text-ink-100" : st === "locked" ? "bg-amber/20 text-amber" : "text-ink-500",
                     )}
                   >
-                    {n === 0 ? "P" : n}
+                    {n < 1 ? roundShort(n) : n}
                   </button>
                 );
               })}

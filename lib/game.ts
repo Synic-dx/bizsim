@@ -1,9 +1,6 @@
 import "server-only";
 import { db, must } from "./supabase";
-import {
-  GENRE_CODES, ROUND_NOS, SLOT_CODES, emptyRatings,
-  type GenreCode, type Phase, type Ratings, type Rules, type SlotCode,
-} from "./constants";
+import { emptyRatings, GENRE_CODES, isPractice, ROUND_NOS, SLOT_CODES, type GenreCode, type Phase, type Ratings, type Rules, type SlotCode } from "./constants";
 import { scoreRound, type TeamPlan } from "./scoring";
 import { nextStep } from "./phase";
 import { rulesOf } from "./rules-client";
@@ -181,7 +178,7 @@ export async function computeCash(game: GameRow, rounds?: RoundRow[]) {
     if (row.kind === "start") { c.hasStart = true; c.spend += amt; c.board += amt; continue; }
     const rn = row.round_no;
     const visible = row.kind !== "revenue" || (rn !== null && published.has(rn));
-    if (rn === 0) { if (visible) c.practice += amt; continue; }
+    if (isPractice(rn)) { if (visible) c.practice += amt; continue; }
     if (visible) c.spend += amt;
     if (rn === null || published.has(rn)) {
       c.board += amt;
@@ -206,7 +203,7 @@ export async function computeCash(game: GameRow, rounds?: RoundRow[]) {
 export async function spendableCash(game: GameRow, teamId: string, roundNo: number | null) {
   const cash = await computeCash(game);
   const c = cash(teamId);
-  return roundNo === 0 ? c.practice : c.spend;
+  return isPractice(roundNo) ? c.practice : c.spend;
 }
 
 export async function standings(game: GameRow, teams?: GameTeam[]): Promise<StandingRow[]> {
@@ -376,7 +373,7 @@ export async function startRound(game: GameRow, n: number) {
   if (n >= 1 && game.status !== "running") {
     // Round 1 starts: joining closes, practice money is wiped, start cash is written
     must(await db().from("games").update({ status: "running", started_at: new Date().toISOString() }).eq("id", game.id));
-    must(await db().from("ledger").delete().eq("game_id", game.id).eq("round_no", 0));
+    must(await db().from("ledger").delete().eq("game_id", game.id).lte("round_no", 0));
     const teams = await getGameTeams(game.id);
     await writeStartRows(game, teams.map((t) => t.id));
   }

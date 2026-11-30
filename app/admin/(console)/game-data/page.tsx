@@ -7,7 +7,7 @@ import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit"
 import { RatingsGrid } from "@/components/game";
 import { WhatsGoingOn } from "@/components/news";
 import { Button, Field, Notice, Panel, cx } from "@/components/ui";
-import { GENRES, GENRE_CODES, ROUND_NOS, SLOT_CODES, SLOT_LABEL, emptyRatings, splitEvents, type GenreCode, type Ratings } from "@/lib/constants";
+import { FIRST_ROUND, GENRES, GENRE_CODES, ROUND_NOS, roundName, SLOT_CODES, SLOT_LABEL, emptyRatings, splitEvents, type GenreCode, type Ratings } from "@/lib/constants";
 import { rulesOf } from "@/lib/rules-client";
 
 type RoundData = { round_no: number; headline: string; spike: GenreCode | null; ratings: Ratings | null; shown: boolean; locked: boolean; published: boolean };
@@ -15,7 +15,7 @@ type RoundData = { round_no: number; headline: string; spike: GenreCode | null; 
 export default function GameDataPage() {
   const { game, games, run } = useAdmin();
   const [rounds, setRounds] = useState<RoundData[] | null>(null);
-  const [sel, setSel] = useState(0);
+  const [sel, setSel] = useState<number>(FIRST_ROUND); // a round number (-1, 0 practice; 1..7)
   const [headline, setHeadline] = useState("");
   const [spike, setSpike] = useState<GenreCode | null>(null);
   const [grid, setGrid] = useState<Ratings>(emptyRatings());
@@ -29,7 +29,7 @@ export default function GameDataPage() {
   useEffect(() => { load(); }, [game?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const r = rounds?.[sel];
+    const r = rounds?.find((x) => x.round_no === sel);
     if (!r) return;
     setHeadline(r.headline);
     setSpike(r.spike);
@@ -38,7 +38,7 @@ export default function GameDataPage() {
   }, [rounds, sel]);
 
   if (!game) return <NeedGame />;
-  const cur = rounds?.[sel];
+  const cur = rounds?.find((x) => x.round_no === sel);
   const totals = SLOT_CODES.map((s) => GENRE_CODES.reduce((a, g) => a + (grid[s][g] || 0), 0));
   const valid = totals.every((t) => t === 100) && SLOT_CODES.every((s) => GENRE_CODES.every((g) => Number.isInteger(grid[s][g]) && grid[s][g] >= 0));
   const otherGames = games.filter((g) => g.id !== game.id);
@@ -71,16 +71,16 @@ export default function GameDataPage() {
       />
 
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {(rounds ?? ROUND_NOS.map((i) => ({ round_no: i }) as RoundData)).map((r, i) => {
+        {(rounds ?? ROUND_NOS.map((i) => ({ round_no: i }) as RoundData)).map((r) => {
           const ok = r.ratings && SLOT_CODES.every((s) => GENRE_CODES.reduce((a, g) => a + r.ratings![s][g], 0) === 100);
           return (
             <button
-              key={i}
-              onClick={async () => { if (!dirty || await confirmBox({ title: "Discard unsaved changes?", ok: "Discard", tone: "danger" })) setSel(i); }}
-              className={cx("flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm transition-colors", sel === i ? "border-amber bg-amber/10 text-paper" : "border-ink-700 bg-ink-850 text-ink-300 hover:border-ink-500")}
+              key={r.round_no}
+              onClick={async () => { if (!dirty || await confirmBox({ title: "Discard unsaved changes?", ok: "Discard", tone: "danger" })) setSel(r.round_no); }}
+              className={cx("flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm transition-colors", sel === r.round_no ? "border-amber bg-amber/10 text-paper" : "border-ink-700 bg-ink-850 text-ink-300 hover:border-ink-500")}
             >
               <span className={cx("size-1.5 rounded-full", ok ? "bg-up" : "bg-ink-600")} />
-              {i === 0 ? "Practice" : `Round ${i}`}
+              {roundName(r.round_no)}
               {r.shown ? <span className="label text-[9px] text-amber">shown</span> : null}
             </button>
           );
@@ -151,18 +151,18 @@ export default function GameDataPage() {
                 if (ok !== undefined) load();
               }}
             >
-              Save {sel === 0 ? "practice" : `round ${sel}`}
+              Save {roundName(sel).toLowerCase()}
             </Button>
             <select
               className="field min-h-11 w-44 text-sm"
               value=""
               onChange={(e) => {
-                const r = rounds?.[Number(e.target.value)];
+                const r = rounds?.find((x) => x.round_no === Number(e.target.value));
                 if (r?.ratings) { setGrid(structuredClone(r.ratings)); setDirty(true); }
               }}
             >
               <option value="">Copy from round…</option>
-              {rounds?.filter((r) => r.round_no !== sel && r.ratings).map((r) => <option key={r.round_no} value={r.round_no}>{r.round_no === 0 ? "Practice" : `Round ${r.round_no}`}</option>)}
+              {rounds?.filter((r) => r.round_no !== sel && r.ratings).map((r) => <option key={r.round_no} value={r.round_no}>{roundName(r.round_no)}</option>)}
             </select>
             {!valid ? <span className="text-sm text-down">Every slot must total exactly 100%.</span> : dirty ? <span className="text-sm text-amber">Unsaved changes</span> : null}
           </div>

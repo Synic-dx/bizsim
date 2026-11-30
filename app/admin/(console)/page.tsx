@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { getAppSettings, getLiveControl, setRegistration } from "@/actions/admin";
 import { NeedGame, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
 import { Button, Led, Panel, cx } from "@/components/ui";
-import { PHASE_LABEL } from "@/lib/constants";
+import { PHASE_LABEL, roundName } from "@/lib/constants";
 import { feed, useLive } from "@/components/useLive";
 
 export default function Overview() {
@@ -25,7 +25,7 @@ export default function Overview() {
       <PageHead title="Overview" sub="The state of the selected game at a glance." />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Phase" value={live ? PHASE_LABEL[live.view.state.phase] : "—"} />
-        <Stat label="Round" value={live?.view.state.round_no == null ? "—" : live.view.state.round_no === 0 ? "Practice" : String(live.view.state.round_no)} />
+        <Stat label="Round" value={live?.view.state.round_no == null ? "—" : live.view.state.round_no < 1 ? roundName(live.view.state.round_no) : String(live.view.state.round_no)} />
         <Stat label="Teams joined" value={String(live?.teams.length ?? 0)} />
         <Stat label="Online now" value={String(online)} led={online > 0} />
       </div>

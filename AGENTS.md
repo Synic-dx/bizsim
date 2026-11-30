@@ -8,7 +8,7 @@ A live, in-person business game for a college event: **"Business Simulation Game
 
 - Repo: GitHub `Synic-dx/bizsim`, branch `main`. Pushing to `main` deploys to Vercel (functions pinned to region `bom1` in `vercel.json`, next to the Mumbai Supabase DB).
 - The owner asks for commits and pushes explicitly. Commit messages end with a `Co-Authored-By` line naming the agent.
-- Design: dark, "TV control room" look, no generic AI look. Tailwind v4 with custom component classes (`.key`, `.panel`, `.field`, `.label`, `.display`). Must be responsive (phones for players, laptop for admin, projector for the big screen).
+- Design: dark, "TV control room" look, no generic AI look. Every page has an ambient animated glow backdrop (`body::before` in globals.css); the landing hero has original night-city art (`lib/city-svg.ts` → `/bg/city.svg`). Tailwind v4 with custom component classes (`.key`, `.panel`, `.field`, `.label`, `.display`). Must be responsive (phones for players, laptop for admin, projector for the big screen).
 
 ## Stack
 
@@ -47,7 +47,7 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 - At least 2 real shows per round (`min_real_shows`, with a waiver when cash is too low; see `lib/rules.ts`).
 - Marketing ₹0–20 per slot (`marketing_cap` = 20; changed from 40 in migration `010_marketing_cap_20`). Attack costs ₹12, halves one rival's slot (once at most), and the lost viewers switch off.
 - Scoring (`lib/scoring.ts` `scoreRound`, pure): want = slot viewers × genre%. Alone on a genre → all of it. Shared → ⅓ split equally + ⅔ split in proportion to marketing (equal split if nobody markets). Profit = viewers − show cost − marketing; the attack cost is charged per round.
-- **10 scored rounds + practice round 0; half-time after round 5** (`TOTAL_ROUNDS`, `HALFTIME_AFTER`). The DB check allows `round_no` 0..14.
+- **2 practice rounds (round_no -1 and 0) + 7 scored rounds (1..7); half-time after round 4** (`PRACTICE_ROUNDS`, `FIRST_ROUND`, `TOTAL_ROUNDS`, `HALFTIME_AFTER`). Use `isPractice(n)` / `roundName(n)` ("Practice 1", "Practice 2", "Round n"). Never test `=== 0` for practice. Practice money is separate and wiped when Round 1 starts; standings only use rounds >= 1. Practice screens show a "doesn't count" banner, and practice results hide the leaderboard. The DB check allows `round_no` -1..14 (migration `011_two_practice_rounds`).
 - 3-minute decide timer (`decide_seconds` 180).
 - Teams are 1–2 players. Only the leader registers, on the laptop they play from.
 
@@ -56,6 +56,7 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 - Players **never see genre shares before the round locks**. They see "What's going on": 1–2 news events per night, stored one per line in `rounds.headline`, styled as a newspaper.
 - **Public baseline ("normal night")**: every genre gets 15% of a slot's viewers, and the slot's **favourite** gets +10 (25%). Favourites: 7 PM News, 8 PM Sports, 9 PM Crime, 10 PM Docu. Constants: `NORMAL_SHARE`, `FAVOURITE_BONUS`, `FAVOURITE_SHARE`, `SLOT_FAVOURITE`, `normalNight()`.
 - **Default nights** are in `lib/default-nights.ts` (SERVER ONLY: never import it from a client component, or the secret shares ship in the bundle). Each night has 1–2 themes. Each theme has zero-sum, round-number nudges (+20 big theme, +10/+15 smaller, −5 for losers), either for every slot (`effects`) or only for named slots (`at`). Shares = baseline + nudges exactly; the normalise step is only a safety net. Themes are honest: the genre a theme points at really gains. No traps.
+- `NIGHTS` / `DEFAULT_NIGHTS` are keyed by round number (-1..7). The 7 real nights: Election day, World Cup final (+10 PM docu), Comedy festival, Moon landing doc, Olympics + dating scandal, Murder-mystery reveal, Festival night + Kabaddi final.
 - New games get these nights automatically (`createGame` → `ensureDefaultNights`). `startRound` also fills any missing round. Admin → Game data can edit any round and "Reset to default nights".
 - When shares become visible (`lib/view.ts`): teams and the big screen see `ratings` only in phases `revealing` and `results`. Admins see them in every phase. After the reveal, `SharesTable` (components/game.tsx) shows them at the top of the reveal/results screens.
 - While reading/deciding, players see the **last 3 locked rounds** (events + real shares) via `view.past` → `PastNights` (components/news.tsx).
@@ -63,7 +64,7 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 
 ## Phase machine
 
-`lib/phase.ts` `nextStep()` gives the single next action. Phases: `lobby → ratings ("What's on") → deciding (timer) → locked → revealing (reveal_slot 0..3) → results → next round`, with `halftime` after round 5 and `finished` after round 10. `lib/game.ts` `advance()` executes it. `advancePhase(gameId, expect)` rejects stale clicks when `expect` (phase, reveal_slot) doesn't match; the Live page's main button passes it. During `deciding`, the host's main button is **"Lock & reveal 7 PM"** (`lock_reveal`): one press stops the timer, locks + scores, and goes straight to `revealing` slot 0. Locking always clears `timer_ends_at`. `autoLockIfDue` locks (only) when the timer has expired (checked whenever a view is built); the host then presses "Reveal 7 PM".
+`lib/phase.ts` `nextStep()` gives the single next action. Phases: `lobby → ratings ("What's on") → deciding (timer) → locked → revealing (reveal_slot 0..3) → results → next round`, starting at practice round -1, with `halftime` after round 4 and `finished` after round 7. `lib/game.ts` `advance()` executes it. `advancePhase(gameId, expect)` rejects stale clicks when `expect` (phase, reveal_slot) doesn't match; the Live page's main button passes it. During `deciding`, the host's main button is **"Lock & reveal 7 PM"** (`lock_reveal`): one press stops the timer, locks + scores, and goes straight to `revealing` slot 0. Locking always clears `timer_ends_at`. `autoLockIfDue` locks (only) when the timer has expired (checked whenever a view is built); the host then presses "Reveal 7 PM".
 
 ## Realtime / live updates
 
@@ -93,7 +94,7 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 
 Key DB functions: `register_team` (max 2 players; "Already part of {team} created by {leader}"), `login_team`, `resume_team`, `search_students` (name/roll search, returns team_leader), `save_plan` (refuses if ready unless forced), `apply_round_scoring`, `set_team_passcode`, `admin_sql`.
 
-Migrations: the repo has `supabase/migrations/001..010`. The live DB was migrated through the Supabase MCP, and some live names differ from the repo files (e.g. live `008_fourteen_rounds` = repo `007_fourteen_rounds.sql`). Both are the same schema. Add new changes as `011_*.sql` and apply them to the live project.
+Migrations: the repo has `supabase/migrations/001..011`. The live DB was migrated through the Supabase MCP, and some live names differ from the repo files (e.g. live `008_fourteen_rounds` = repo `007_fourteen_rounds.sql`). Both are the same schema. Add new changes as `012_*.sql` and apply them to the live project.
 
 **Privacy:** student names, roll numbers and emails live only in the DB. Never commit them or paste them anywhere external. `supabase/demo_students.sql` is demo data only.
 

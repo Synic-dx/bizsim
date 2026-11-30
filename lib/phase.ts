@@ -13,6 +13,7 @@ export interface NextStep {
     | "start_round"
     | "start_timer"
     | "lock"
+    | "lock_reveal"
     | "reveal"
     | "next_slot"
     | "publish"
@@ -34,7 +35,7 @@ export function nextStep(s: StateLike, status: string): NextStep {
     case "ratings":
       return { label: "Start timer", action: "start_timer" };
     case "deciding":
-      return { label: "Lock plans now", action: "lock" };
+      return { label: "Lock & reveal 7 PM", action: "lock_reveal" };
     case "locked":
       return { label: "Reveal 7 PM", action: "reveal" };
     case "revealing":

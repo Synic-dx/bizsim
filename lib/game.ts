@@ -307,7 +307,7 @@ export async function scoreAndWrite(game: GameRow, round: RoundRow) {
 export async function lockRound(game: GameRow, state: StateRow): Promise<boolean> {
   const { data } = await db()
     .from("game_state")
-    .update({ phase: "locked", timer_paused_left: null, updated_at: new Date().toISOString() })
+    .update({ phase: "locked", timer_ends_at: null, timer_paused_left: null, updated_at: new Date().toISOString() })
     .eq("game_id", game.id)
     .eq("phase", "deciding")
     .select("game_id");
@@ -406,6 +406,10 @@ export async function advance(game: GameRow, expect?: { phase: Phase; reveal_slo
     case "lock":
       await lockRound(game, state);
       return;
+    case "lock_reveal":
+      // One press: stop the timer, lock + score, and go straight to the 7 PM reveal on every screen.
+      await lockRound(game, state);
+      return setState(game.id, { phase: "revealing", reveal_slot: 0, timer_ends_at: null, timer_paused_left: null });
     case "reveal":
       return setState(game.id, { phase: "revealing", reveal_slot: 0 });
     case "next_slot":

@@ -133,7 +133,7 @@ export default function LivePage() {
           {allReady ? (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-up/40 bg-up/[0.08] px-4 py-3 sm:px-6">
               <span className="text-sm font-semibold text-up">All {activeCount} teams have locked in.</span>
-              <Button variant="red" className="min-h-9" onClick={async () => { if (await confirmBox("Everyone is locked in. Lock the round now?")) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock the round now</Button>
+              <Button variant="red" className="min-h-9" disabled={busy} onClick={async () => { if (await confirmBox({ title: "Everyone is locked in.", body: "Stop the timer and reveal 7 PM now?", ok: "Lock & reveal" })) await doStep(); }}>Lock &amp; reveal now</Button>
             </div>
           ) : null}
           {st.phase === "deciding" ? (

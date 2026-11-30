@@ -1,33 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { resumeAsLeader } from "@/actions/public";
-import { Button, Field, Notice, cx } from "@/components/ui";
+import { Button, Field, Notice } from "@/components/ui";
 
-/** Landing right pane: "Register" (default) or "Resume as team leader". */
-export function EntryPane({ register }: { register: ReactNode }) {
-  const [tab, setTab] = useState<"register" | "resume">("register");
-  return (
-    <div className="w-full max-w-md">
-      <div className="mb-5 grid grid-cols-2 rounded-md border border-ink-700 bg-ink-900 p-1 text-sm">
-        {([["register", "New team"], ["resume", "Already registered"]] as const).map(([k, l]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={cx("rounded px-3 py-2 font-semibold transition-colors", tab === k ? "bg-paper text-ink-950" : "text-ink-300 hover:text-paper")}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      {tab === "register" ? register : <ResumeForm />}
-    </div>
-  );
-}
-
-function ResumeForm() {
+/** Resume as team leader (team name + leader's roll number). Only on the unlisted /resume page. */
+export function ResumeForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [roll, setRoll] = useState("");
@@ -52,7 +31,7 @@ function ResumeForm() {
     <div className="animate-rise">
       <h2 className="display text-4xl xl:text-5xl">Resume your team</h2>
       <p className="mt-1.5 text-sm text-ink-400">
-        New laptop, or the browser was cleared? Sign back in here. If your team is already in a game, you go straight back to it. No game code needed.
+        For team leaders who were sent here by an organiser. If your team is already in a game, you go straight back to it. No game code needed.
       </p>
       <form onSubmit={submit} className="mt-5 space-y-4">
         <Field label="Team name">

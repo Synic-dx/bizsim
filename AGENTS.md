@@ -84,7 +84,8 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
   - `leader` (**resume as team leader**: team name + leader's roll number, DB function `resume_team`, 5-try lockout for 10 min);
   - `admin` (`ADMIN_PASSWORD`, admin session limited to 8 h via `adminUntil`).
 - Team JWT sessions last 30 days. There is no team login UI with passwords: registration generates a hidden passcode and signs the laptop in.
-- Landing right pane (`app/page.tsx` + `app/EntryPane.tsx`): tabs **New team** (default, `RegisterForm`) and **Already registered** (resume). If this browser already has a team, it shows "Go to your channel".
+- Landing right pane (`app/page.tsx`): registration only (`RegisterForm`). If this browser already has a team, it shows "Go to your channel".
+- **Resume is unlisted on purpose**: `/resume` (no params) shows `app/resume/ResumeForm.tsx` (team name + leader's roll number). It isn't linked anywhere and is `noindex`; organisers give the URL to a leader who asks. `/resume?team=&code=` is still the admin's one-click login link (Admin → Teams).
 - A team already in a game goes straight to `/play` (no game code). Otherwise `/play` sends them to `/join` to type the 6-character game code shown on the big screen.
 - `lib/session.ts`: `getTeamId`, `isAdmin`, `signInTeam`, `signInLeader`, `signInAdmin`, `endSession`.
 
@@ -100,7 +101,7 @@ Migrations: the repo has `supabase/migrations/001..011`. The live DB was migrate
 
 ## Code map
 
-- `app/page.tsx`: landing (hero + register/resume pane) and `components/EventGuide.tsx` (the player guide: running order, "How viewers choose", presenter money demos, tips, cheat sheet). No organiser-only info belongs on the landing page.
+- `app/page.tsx`: landing (hero + registration pane) and `components/EventGuide.tsx` (the player guide: running order, "How viewers choose", presenter money demos, tips, cheat sheet). No organiser-only info belongs on the landing page.
 - `app/play/PlayClient.tsx` + `PlanEditor.tsx`: the team's screen.
   - The plan editor autosaves 0.6 s after each valid change. It keeps a localStorage draft (`plan-draft-<game>-<round>`), retries failed saves every 2 s, and saves immediately on tab hide and in the last 4 s of the timer.
   - "Plan saved. Ready to lock." banner, then the "We're done, OK to lock" button sets `ready_at`.
@@ -127,7 +128,8 @@ Migrations: the repo has `supabase/migrations/001..011`. The live DB was migrate
 6. `admin_log.game_id` is null on recent entries (e.g. create_game, set_game_status, create_bot_teams). Pass the game id so the log can be filtered.
 7. "Selected game" (admin sidebar) versus per-card actions on the Games page can confuse organisers when several games exist.
 8. A "30 seconds left" flash on the big screen and team screens.
-9. Security trade-off: resume uses the leader's roll number, which is visible in the student search. The proposed upgrade is a 4-digit PIN set at registration.
+9. Security trade-off: resume uses the leader's roll number, which is visible in the student search. Mitigated by hiding resume at the unlisted `/resume` URL (obscurity only: anyone who learns the URL can use it). A stronger option is a 4-digit PIN set at registration.
+10. The student search (`searchStudents`) is open to anyone with the site URL. Proposed: allow it only while registration is open and mask most of the roll number.
 
 ## Conventions
 

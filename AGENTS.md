@@ -63,7 +63,7 @@ Defined in `lib/constants.ts` (`DEFAULT_RULES`). Stored per game in `games.*` co
 
 ## Phase machine
 
-`lib/phase.ts` `nextStep()` gives the single next action. Phases: `lobby → ratings ("What's on") → deciding (timer) → locked → revealing (reveal_slot 0..3) → results → next round`, with `halftime` after round 5 and `finished` after round 10. `lib/game.ts` `advance()` executes it. `advancePhase(gameId, expect)` rejects stale clicks when `expect` (phase, reveal_slot) doesn't match; the Live page's main button passes it. `autoLockIfDue` locks when the timer has expired (checked whenever a view is built).
+`lib/phase.ts` `nextStep()` gives the single next action. Phases: `lobby → ratings ("What's on") → deciding (timer) → locked → revealing (reveal_slot 0..3) → results → next round`, with `halftime` after round 5 and `finished` after round 10. `lib/game.ts` `advance()` executes it. `advancePhase(gameId, expect)` rejects stale clicks when `expect` (phase, reveal_slot) doesn't match; the Live page's main button passes it. During `deciding`, the host's main button is **"Lock & reveal 7 PM"** (`lock_reveal`): one press stops the timer, locks + scores, and goes straight to `revealing` slot 0. Locking always clears `timer_ends_at`. `autoLockIfDue` locks (only) when the timer has expired (checked whenever a view is built); the host then presses "Reveal 7 PM".
 
 ## Realtime / live updates
 

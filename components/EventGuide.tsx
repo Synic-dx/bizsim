@@ -16,11 +16,11 @@ function Box({ children, className }: { children: ReactNode; className?: string 
 function Table({ head, rows, note, align }: { head: string[]; rows: ReactNode[][]; note?: ReactNode; align?: ("l" | "r")[] }) {
   return (
     <Box>
-      <table className="w-full min-w-[34rem] text-sm">
+      <table className="w-full min-w-[18rem] text-sm sm:min-w-[34rem]">
         <thead>
           <tr className="label border-b border-ink-700">
             {head.map((h, i) => (
-              <th key={i} className={cx("whitespace-nowrap px-3 py-2 font-medium", align?.[i] === "r" ? "text-right" : "text-left")}>{h}</th>
+              <th key={i} className={cx("px-2 py-2 font-medium sm:whitespace-nowrap sm:px-3", align?.[i] === "r" ? "text-right" : "text-left")}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -28,7 +28,7 @@ function Table({ head, rows, note, align }: { head: string[]; rows: ReactNode[][
           {rows.map((r, i) => (
             <tr key={i} className="border-t border-ink-800">
               {r.map((c, j) => (
-                <td key={j} className={cx("px-3 py-2", align?.[j] === "r" ? "whitespace-nowrap text-right" : "text-left", j === 0 && "font-sans text-ink-200")}>{c}</td>
+                <td key={j} className={cx("px-2 py-2 sm:px-3", align?.[j] === "r" ? "text-right sm:whitespace-nowrap" : "text-left", j === 0 && "font-sans text-ink-200")}>{c}</td>
               ))}
             </tr>
           ))}
@@ -61,8 +61,9 @@ function Example({ children }: { children: ReactNode }) {
   );
 }
 
-const up = (v: number) => <span className="text-up">₹{v} Cr</span>;
-const down = (v: number) => <span className="text-down">−₹{Math.abs(v)} Cr</span>;
+const up = (v: number) => <span className="whitespace-nowrap text-up">₹{v}&nbsp;Cr</span>;
+const down = (v: number) => <span className="whitespace-nowrap text-down">−₹{Math.abs(v)}&nbsp;Cr</span>;
+const money = (v: number) => (v >= 0 ? up(v) : down(v));
 const b = (t: ReactNode) => <b className="font-semibold text-paper">{t}</b>;
 
 // ───────────────────────────── the running order ─────────────────────────────
@@ -207,6 +208,79 @@ const AFTER: Step[] = [
   },
 ];
 
+/** Worked numbers for the presenter to walk through on screen. */
+const DEMOS: { title: string; lead: ReactNode; body: ReactNode }[] = [
+  {
+    title: "A quiet slot",
+    lead: <>7 PM has 120 viewers. 40% want News, so {b("48 viewers")} want News. The show costs ₹8 Cr.</>,
+    body: (
+      <Table
+        head={["What happens", "Viewers", "Profit"]}
+        align={["l", "r", "r"]}
+        rows={[
+          ["You're the only News channel", "48", <>48 − 8 = {up(40)}</>],
+          ["Nobody airs News", "0", "48 viewers switch off"],
+        ]}
+      />
+    ),
+  },
+  {
+    title: "A crowded slot",
+    lead: <>9 PM has 180 viewers. 60% want Crime Drama ({b("108")}), 20% want Comedy (36). The show costs ₹20 Cr. Nobody markets.</>,
+    body: (
+      <Table
+        head={["Channels on Crime Drama", "Your viewers", "Your profit"]}
+        align={["l", "r", "r"]}
+        rows={[
+          ["Just you", "108", up(88)],
+          ["You + 1 rival", "108 ÷ 2 = 54", up(34)],
+          ["You + 3 rivals", "108 ÷ 4 = 27", up(7)],
+          ["You + 8 rivals", "108 ÷ 9 = 12", down(-8)],
+          ["Comedy instead, alone", "36", up(16)],
+        ]}
+        note="The popular genre only pays if few channels pick it."
+      />
+    ),
+  },
+  {
+    title: "A marketing duel",
+    lead: (
+      <>
+        8 PM, 144 viewers want Crime Drama, show costs ₹30 Cr. You and one rival air it. {b("⅓ (48) splits equally")}, 24 each.{" "}
+        {b("⅔ (96) splits by marketing")}.
+      </>
+    ),
+    body: (
+      <Table
+        head={["Marketing", "Your viewers", "Rival's", "Your profit", "Rival's"]}
+        align={["l", "r", "r", "r", "r"]}
+        rows={[
+          ["You ₹9, rival ₹3", "96", "48", up(57), up(15)],
+          ["You ₹9, rival ₹0", "120", "24", up(81), down(-6)],
+          ["Both ₹0", "72", "72", up(42), up(42)],
+          ["Both ₹9", "72", "72", up(33), up(33)],
+        ]}
+        note="₹9 vs ₹3: you get 24 + ¾ of 96 = 96 viewers, your rival 24 + ¼ of 96 = 48. Outspend to win; match each other and you both just lose the marketing money."
+      />
+    ),
+  },
+  {
+    title: "An attack",
+    lead: <>Your rival has 80 viewers at 9 PM. You pay {b("₹12 Cr")} to attack that slot.</>,
+    body: (
+      <Table
+        head={["", "Rival", "You"]}
+        align={["l", "r", "r"]}
+        rows={[
+          ["Rival's viewers", <>80 → <span className="text-onair">40</span></>, "—"],
+          ["Money", down(-40), down(-12)],
+        ]}
+        note="The lost viewers switch off. You don't get them. If they aired a Rerun there, your ₹12 Cr is wasted."
+      />
+    ),
+  },
+];
+
 // ───────────────────────────── rendering ─────────────────────────────
 
 function Timeline({ steps, start }: { steps: Step[]; start: number }) {
@@ -305,6 +379,69 @@ export function EventGuide() {
       <div className="mt-10">
         <Chapter eyebrow="Part 3" title="The finish" />
         <Timeline steps={AFTER} start={BEFORE.length + ROUND.length + 1} />
+      </div>
+
+      {/* How the money works: presenter walkthrough */}
+      <div className="mt-16">
+        <Chapter eyebrow="For the walkthrough" title="How the money works" sub="Real numbers to talk through before the practice round." />
+        <div className="mx-auto grid max-w-4xl gap-3">
+          {DEMOS.map((d, i) => (
+            <Reveal key={d.title} from={i % 2 ? "right" : "left"} className="min-w-0">
+              <article className="panel h-full min-w-0 p-5">
+                <div className="label text-amber">Demo {i + 1}</div>
+                <h3 className="display mt-1 text-3xl">{d.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-300">{d.lead}</p>
+                {d.body}
+              </article>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal from="up" className="mx-auto mt-3 min-w-0 max-w-4xl">
+          <article className="panel min-w-0 p-5 sm:p-6">
+            <div className="label text-amber">Putting it together</div>
+            <h3 className="display mt-1 text-3xl">One slot, four teams</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-300">
+              8 PM: 240 viewers, show costs ₹30 Cr. 60% want Sports (144), 15% want Comedy (36). A and B both air Sports, A markets ₹9 Cr, B ₹3 Cr. C attacks
+              A. D airs Comedy alone.
+            </p>
+            <Table
+              head={["", "A", "B", "D"]}
+              align={["l", "r", "r", "r"]}
+              rows={[
+                ["Equal third (48, split 2 ways)", "24", "24", "36 (alone)"],
+                ["Marketing part (96, split 9 : 3)", "72", "24", "—"],
+                ["Before the attack", "96", "48", "36"],
+                ["After the attack", <span key="a" className="text-onair">48</span>, "48", "36"],
+                ["Show cost + marketing", "−39", "−33", "−30"],
+                [<b key="p" className="text-paper">Profit</b>, money(9), money(15), money(6)],
+              ]}
+              note="Without the attack, A makes ₹57 Cr. C spent ₹12 Cr to knock ₹48 Cr off A, and B finished ahead while spending a third as much."
+            />
+          </article>
+        </Reveal>
+
+        <Reveal from="up" className="mx-auto mt-3 max-w-4xl">
+          <div className="panel p-5 sm:p-6">
+            <div className="label text-amber">Every slot, every round</div>
+            <ol className="mt-3 grid gap-3 text-sm text-ink-300 sm:grid-cols-4">
+              {[
+                ["Want", "slot viewers × genre %"],
+                ["Split", "⅓ equal, ⅔ by marketing"],
+                ["Attack", "halve it if you were hit"],
+                ["Profit", "viewers − show cost − marketing"],
+              ].map(([t, d], i) => (
+                <li key={t} className="flex gap-3">
+                  <span className="display text-2xl text-amber">{i + 1}</span>
+                  <span>
+                    <b className="block font-semibold text-paper">{t}</b>
+                    {d}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Reveal>
       </div>
 
       {/* Tips */}

@@ -30,7 +30,8 @@ export class LoginError extends CredentialsSignin {
 }
 
 const ADMIN_HOURS = 8;
-const TEAM_HOURS = 24;
+// Teams have no login: the laptop they registered on stays signed in for the whole event window.
+const TEAM_HOURS = 24 * 30;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   secret: process.env.AUTH_SECRET || process.env.SESSION_SECRET,

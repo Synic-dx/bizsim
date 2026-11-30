@@ -63,7 +63,6 @@ function Example({ children }: { children: ReactNode }) {
 
 const up = (v: number) => <span className="text-up">₹{v} Cr</span>;
 const down = (v: number) => <span className="text-down">−₹{Math.abs(v)} Cr</span>;
-const money = (v: number) => (v >= 0 ? up(v) : down(v));
 const b = (t: ReactNode) => <b className="font-semibold text-paper">{t}</b>;
 
 // ───────────────────────────── the running order ─────────────────────────────
@@ -72,270 +71,128 @@ type Step = { when: string; title: string; body: ReactNode };
 
 const BEFORE: Step[] = [
   {
-    when: "Days before the event",
+    when: "Before the event",
     title: "Register your team",
     body: (
       <>
-        <p>
-          Only the {b("team leader")} registers, on the {b("laptop the team will play from")}. Registering signs that laptop in, so there&apos;s no login or
-          passcode. Just keep using the same browser on the day.
-        </p>
+        <p>The team leader registers on the laptop you&apos;ll play from. That&apos;s it: no passwords, no codes.</p>
         <Bullets
           items={[
-            <>Search for yourself in the IPM student list by name or roll number. Type 2 or more characters and up to 8 matches appear (Name · Roll number · Batch).</>,
-            <>Add your teammate the same way, or leave it empty. Teams are {b("1 or 2 players")}, and batches can mix. Your teammate doesn&apos;t register.</>,
-            <>Only people on the list can be picked. Anyone already in a team shows as &ldquo;Already part of [team] created by [leader]&rdquo;. {b("Nobody can be in two teams.")}</>,
-            <>Pick a team name: 3 to 24 characters, letters, numbers, spaces, - and _. It is checked live as you type.</>,
+            <>Teams are {b("1 or 2 players")}. Add your teammate while registering.</>,
+            <>Pick a team name. It&apos;s your channel&apos;s name for the night.</>,
           ]}
         />
-        <p className="mt-3">
-          After registering, teams can&apos;t change their own members. The public <Link href="/teams" className="text-amber underline">Teams page</Link> shows every team and who
-          registered it. If someone added you without asking, tell Analytica and an admin will remove you.
-        </p>
       </>
     ),
   },
   {
-    when: "On the day · 20 min before Round 1",
-    title: "Open your laptop and you're in",
-    body: (
-      <Bullets
-        items={[
-          <>Open the site on the laptop you registered from. It goes straight to your channel. {b("No login, no game code.")}</>,
-          <>When the host opens the game, your laptop joins it automatically and your team appears on the big screen.</>,
-          <>Using a different laptop, or cleared the browser? Ask an organiser for a login link for your team.</>,
-          <>Joining closes when Round 1 starts. Arrive late and an organiser can still add you: you start with ₹200 Cr and air Reruns for any rounds you missed.</>,
-        ]}
-      />
-    ),
+    when: "On the day",
+    title: "Open your laptop",
+    body: <p>Open the site on the same laptop and you&apos;re in. When the host starts the game, your team appears on the big screen.</p>,
   },
   {
-    when: "10 min + 5 min",
-    title: "Walkthrough, then a practice round",
-    body: (
-      <p>
-        The host walks through the rules using the cheat sheet. Then everyone plays one practice round with fake money, so you learn the app. Practice money is wiped when
-        Round 1 starts, and every team begins the real game at {b("₹200 Cr")}.
-      </p>
-    ),
+    when: "Warm-up",
+    title: "Practice round",
+    body: <p>One round with fake money to learn the controls. Then everyone starts the real game with {b("₹200 Cr")}.</p>,
   },
 ];
 
 const ROUND: Step[] = [
   {
-    when: "Step 1 · 2 min",
+    when: "Every round",
     title: "The ratings drop",
     body: (
       <>
         <p>
-          The host starts the round. Tonight&apos;s headline appears, along with what % of each slot&apos;s viewers want each of the 6 genres:
-          Crime Drama, Reality, News, Comedy, Sports and Documentary. In every slot the 6 numbers add up to 100%.
-        </p>
-        <p className="mt-3">
-          Each slot has a fixed number of viewers, and {b("every viewer pays ₹1 Cr")}. So a slot&apos;s viewer count is also the most money it can pay out to all channels put
-          together. Airing a show costs the same for every genre, but more in prime time:
+          Tonight&apos;s headline appears with what each slot&apos;s audience wants to watch. {b("Every viewer you win pays ₹1 Cr.")} Prime time has more viewers, but shows
+          cost more:
         </p>
         <Table
-          head={["Slot", "Viewers", "Most it pays out", "Show cost", "Break-even"]}
-          align={["l", "r", "r", "r", "r"]}
-          rows={[
-            ...SLOT_CODES.map((s) => [SLOT_LABEL[s], cfg[s].viewers, `₹${cfg[s].viewers} Cr`, `₹${cfg[s].cost} Cr`, `${cfg[s].cost} viewers`]),
-            ["Whole night", 600, "₹600 Cr", "", ""],
-          ]}
-          note="A Rerun is free but earns ₹0."
-        />
-        <p className="mt-4">
-          {b("Why prime time costs more.")} 8 PM and 9 PM have the biggest pies, but you need 30 or 20 viewers just to cover the show. If too many channels crowd in, someone
-          loses money. 7 PM and 10 PM are smaller but cheap, so even a small audience is profit. Every night you choose: fight for prime time, or quietly farm the cheap slots.
-        </p>
-        <Example>
-          At 7 PM there are 120 viewers and 40% want News, so 48 viewers want News. If you are the only channel airing News at 7 PM, you get all 48 viewers = ₹48 Cr, minus the
-          ₹8 Cr show cost = {up(40)} profit. If no channel airs News, those 48 viewers switch off and that money is never paid to anyone.
-        </Example>
-      </>
-    ),
-  },
-  {
-    when: "Step 2 · 3 min · Choice 1 of 3",
-    title: "What to air in each slot",
-    body: (
-      <>
-        <p>
-          Pick one genre, or a Rerun, for 7, 8, 9 and 10 PM, with {b("at least 2 real shows")} (waived only if your cash drops under ₹11 Cr, the cost of the two cheapest
-          slots). Alone on a genre, you get all its viewers. If others pick it too, you share them.
-        </p>
-        <p className="mt-3">9 PM has 180 viewers and a show costs ₹20 Cr. 60% want Crime Drama (108 viewers) and 20% want Comedy (36 viewers):</p>
-        <Table
-          head={["What happens", "Your viewers", "Your profit"]}
+          head={["Slot", "Viewers", "Show cost"]}
           align={["l", "r", "r"]}
-          rows={[
-            ["You air Crime Drama, alone", "108", <>108 − 20 = {up(88)}</>],
-            ["You + 1 other air it, nobody markets", "108 ÷ 2 = 54", <>54 − 20 = {up(34)}</>],
-            ["You + 3 others, nobody markets", "108 ÷ 4 = 27", <>27 − 20 = {up(7)}</>],
-            ["You + 8 others, nobody markets", "108 ÷ 9 = 12", <>12 − 20 = {down(-8)}</>],
-            ["You air Comedy, alone", "36", <>36 − 20 = {up(16)}</>],
-          ]}
-          note="The popular genre is great if only a few channels pick it, and a loss if everyone piles in."
+          rows={SLOT_CODES.map((s) => [SLOT_LABEL[s], cfg[s].viewers, `₹${cfg[s].cost} Cr`])}
+          note="A Rerun is free but earns nothing."
         />
       </>
     ),
   },
   {
-    when: "Step 2 · same 3 min · Choice 2 of 3",
-    title: "Marketing",
+    when: "3 minutes · Choice 1",
+    title: "Pick your shows",
     body: (
       <>
         <p>
-          Spend {b("₹0 to ₹40 Cr per slot")}, in whole crores. Marketing decides most of how a shared genre is split:
+          Choose a genre for each slot, with {b("at least 2 real shows")}. Alone on a genre, you get all its viewers. Share it, and you split them.
         </p>
-        <Bullets
-          items={[
-            <>{b("1/3 of the genre's viewers")} are split equally between every channel airing it, even ones that spent nothing.</>,
-            <>{b("2/3 are split by marketing")}: your part = 2/3 of the viewers × your marketing ÷ everyone&apos;s marketing on that genre in that slot.</>,
-            <>If nobody on the genre spends anything, all the viewers are split equally. If you are alone on the genre, you get everything anyway, so marketing is wasted.</>,
-          ]}
-        />
-        <div className="mt-5 flex h-10 overflow-hidden rounded text-xs font-semibold">
-          <div className="grid w-1/3 place-items-center bg-ink-600">⅓ split equally</div>
-          <div className="grid w-1/2 place-items-center text-ink-950" style={{ background: "var(--g-crime)" }}>you · ₹9</div>
-          <div className="grid w-1/6 place-items-center text-ink-950" style={{ background: "color-mix(in oklab, var(--g-crime) 55%, #222)" }}>rival · ₹3</div>
-        </div>
-        <p className="mt-4">8 PM, show costs ₹30 Cr. 60% of 240 want Crime Drama = 144 viewers. You and one rival air it. The equal third is 48 viewers (24 each) and the marketing part is 96:</p>
-        <Table
-          head={["Marketing", "Your viewers", "Rival's viewers", "Your profit", "Rival's profit"]}
-          align={["l", "r", "r", "r", "r"]}
-          rows={[
-            ["You ₹9, rival ₹3", "24 + 96×9/12 = 96", "24 + 96×3/12 = 48", <>96 − 30 − 9 = {up(57)}</>, <>48 − 30 − 3 = {up(15)}</>],
-            ["You ₹9, rival ₹0", "24 + 96 = 120", "24 + 0 = 24", <>120 − 30 − 9 = {up(81)}</>, <>24 − 30 = {down(-6)}</>],
-            ["Both ₹0", "72", "72", <>72 − 30 = {up(42)}</>, up(42)],
-            ["Both ₹9", "24 + 48 = 72", "24 + 48 = 72", <>72 − 30 − 9 = {up(33)}</>, up(33)],
-            ["You ₹9, nobody else airs it", "All 144", "—", <>144 − 30 − 9 = {up(105)}</>, "₹9 Cr wasted"],
-          ]}
-        />
         <Example>
-          With 3 channels it works the same way. Same 144 viewers; you spend ₹8 Cr, B spends ₹4 Cr, C spends ₹0. The equal third (48) gives 16 each. The marketing part (96)
-          splits 8 : 4 : 0, so 64, 32 and 0. Final viewers: you {b("80")}, B {b("48")}, C {b("16")}.
+          108 viewers want Crime Drama at 9 PM (show costs ₹20 Cr). Alone you make {up(88)}. With 3 rivals you make {up(7)}. With 8 rivals you lose {down(-8)}.
         </Example>
-        <p className="mt-4">
-          {b("What this teaches:")} outspending your rival wins you viewers, but skipping marketing doesn&apos;t wipe you out, because you still get your part of the equal third.
-          If both sides spend the same, you cancel each other out and both lose money (₹33 Cr each instead of ₹42 Cr).
-        </p>
       </>
     ),
   },
   {
-    when: "Step 2 · same 3 min · Choice 3 of 3 (optional)",
-    title: "One attack ad",
+    when: "3 minutes · Choice 2",
+    title: "Market your shows",
     body: (
       <>
-        <p>
-          Pay {b("₹12 Cr")}, pick one rival and one slot, and that rival&apos;s viewers in that slot are {b("cut in half")}. The lost viewers just switch off: nobody gets them,
-          including you.
-        </p>
-        <Bullets
-          items={[
-            <>One attack per round. You can&apos;t attack yourself.</>,
-            <>Everyone sees who attacked whom after the round.</>,
-            <>If they aired a Rerun in that slot, your ₹12 Cr is wasted.</>,
-            <>If two teams attack the same slot of the same rival, it is still only halved once, and both attackers pay.</>,
-          ]}
-        />
-        <Box className="flex items-center gap-4 p-4">
-          <svg viewBox="0 0 16 16" className="size-10 shrink-0 text-onair" aria-hidden>
-            <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M8 0v4M8 12v4M0 8h4M12 8h4" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-          <p className="text-sm text-ink-200">
-            Your rival has 80 viewers at 9 PM (₹80 Cr). You attack that slot for ₹12 Cr and they drop to 40 viewers (₹40 Cr). You cost them ₹40 Cr, but you gain nothing yourself.
-          </p>
-        </Box>
+        <p>Spend up to {b("₹40 Cr per slot")} to win a bigger share of a genre you&apos;re sharing.</p>
+        <div className="mt-4 flex h-10 overflow-hidden rounded text-xs font-semibold">
+          <div className="grid w-1/3 place-items-center bg-ink-600">⅓ split equally</div>
+          <div className="grid w-2/3 place-items-center text-ink-950" style={{ background: "var(--g-news)" }}>⅔ split by marketing spend</div>
+        </div>
+        <p className="mt-3 text-sm text-ink-400">Alone on a genre? Don&apos;t bother: marketing is wasted. Spend the same as your rival and you just cancel each other out.</p>
       </>
     ),
   },
   {
-    when: "Step 2 · how the plan works",
-    title: "Planning on your laptop",
+    when: "3 minutes · Choice 3 (optional)",
+    title: "Attack a rival",
     body: (
-      <Bullets
-        items={[
-          <>Each slot card shows the genres with how many viewers want each, a marketing control (₹0 to ₹40 Cr) and the slot&apos;s show cost. A separate card handles the attack.</>,
-          <>The plan {b("saves automatically")} a moment after every change.</>,
-          <>A bar at the bottom shows &ldquo;Spend ₹X Cr · Cash left ₹Y Cr · Saved ✓&rdquo;. It turns red with the reason if a rule is broken: under 2 real shows, or spending more than your cash. The app never lets you spend money you don&apos;t have.</>,
-          <>The countdown at the top turns red in the last 60 seconds.</>,
-          <>When you&apos;re happy, press {b("We’re done, OK to lock")}. It tells the host you&apos;re finished and freezes your plan. Changed your mind? Unlock it any time before the timer ends.</>,
-          <>If every team says they&apos;re done, the host can lock the round early.</>,
-          <>Laptop dies? Your last save counts.</>,
-          <>{b("No talking to other teams")} during the 3-minute decide step.</>,
-        ]}
-      />
+      <Box className="mt-0 flex items-center gap-4 p-4">
+        <svg viewBox="0 0 16 16" className="size-10 shrink-0 text-onair" aria-hidden>
+          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M8 0v4M8 12v4M0 8h4M12 8h4" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+        <p className="text-sm text-ink-200">
+          Pay {b("₹12 Cr")} to {b("halve one rival's viewers")} in one slot. You don&apos;t gain them. One attack per round, and everyone sees who did it.
+        </p>
+      </Box>
     ),
   },
   {
-    when: "Step 3 · instant",
-    title: "Lock",
+    when: "When you're ready",
+    title: "Tell the host you're done",
     body: (
       <p>
-        At 0:00 every plan freezes and costs are paid: show costs, marketing and any attack. A team that saved nothing airs Reruns everywhere. Other teams never see your picks before the reveal.
+        Your plan saves as you go. Press {b("We’re done, OK to lock")} when you&apos;re finished. When the timer hits zero, every plan locks. {b("No talking to other teams")} while
+        it runs.
       </p>
     ),
   },
   {
-    when: "Step 4 · 3 min",
-    title: "The reveal",
+    when: "Then",
+    title: "Reveal and results",
     body: (
       <p>
-        The big screen goes slot by slot, 7 PM to 10 PM. Each genre gets a column showing the channels that aired it, their marketing, the viewers each one won, and a
-        marker on anyone who was attacked. Genres nobody aired are greyed out with &ldquo;X viewers switched off&rdquo;. Your laptop shows the same reveal.
+        The big screen reveals each slot: who aired what, who won the viewers, and who got attacked. Your profit for the round is your viewers minus show costs, marketing
+        and any attack. The leaderboard updates.
       </p>
-    ),
-  },
-  {
-    when: "Step 5 · 2 min",
-    title: "Results",
-    body: (
-      <>
-        <p>For each slot, the app does 4 simple steps:</p>
-        <ol className="mt-3 space-y-1.5 text-sm text-ink-300 sm:text-[15px]">
-          {[
-            <>{b("Viewers who want the genre")} = the slot&apos;s viewers × the genre&apos;s %.</>,
-            <>{b("Split")} them between the channels airing it: 1/3 equally, 2/3 by marketing (all equally if nobody spent).</>,
-            <>{b("Halve")} your share if you were attacked in that slot.</>,
-            <>{b("Profit")} = your viewers (₹1 Cr each) − the slot&apos;s show cost − your marketing.</>,
-          ].map((t, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="display w-5 shrink-0 text-xl text-amber">{i + 1}</span>
-              <span>{t}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3">
-          Your round profit = your 4 slot profits added up, minus ₹12 Cr if you bought an attack. Viewers are rounded to 1 decimal place. Each team gets a profit card for every slot, and the leaderboard updates.
-        </p>
-      </>
     ),
   },
 ];
 
 const AFTER: Step[] = [
   {
-    when: "After Round 7 · 5 min",
+    when: "After Round 7",
     title: "Half-time",
-    body: (
-      <p>
-        A short break while the leaderboard, each team&apos;s profit per round and the attack log go up on the big screen. Nothing else changes. Talking between rounds is fine,
-        but promises aren&apos;t binding and no money can move between teams.
-      </p>
-    ),
+    body: <p>A short break with the leaderboard on screen. Then seven more rounds.</p>,
   },
   {
     when: "After Round 14",
-    title: "The end",
+    title: "Most cash wins",
     body: (
       <>
-        <p>
-          The channel with the {b("most cash after Round 14 wins")}. On a tie, the team with more total viewers across all rounds wins. If that also ties, the team that
-          registered first wins. The whole event takes about three hours.
-        </p>
+        <p>The channel with the most cash after Round 14 wins. On a tie, more total viewers wins.</p>
         <Box className="flex items-end justify-center gap-2 px-4 pb-0 pt-4">
           {[
             [2, "h-14"],
@@ -397,18 +254,17 @@ export function EventGuide() {
 
       {/* The game in one minute */}
       <Reveal from="up" className="mx-auto max-w-3xl text-center">
-        <div className="label text-amber">The game in one minute</div>
-        <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">How the event runs</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-ink-300">
-          You run a TV channel for 14 nights. Every night you choose a show for each of 4 time slots, decide how much to spend on marketing, and maybe attack a rival. Every
-          viewer earns you ₹1 Cr, and airing a show costs more in prime time. You have to make a profit, not just get viewers: a crowded genre can lose you money, while a quiet genre nobody else picks can keep you safe.
+        <div className="label text-amber">How to play</div>
+        <h2 className="display mt-2 text-[clamp(2.75rem,7vw,5.5rem)]">Run a TV channel</h2>
+        <p className="mx-auto mt-4 max-w-xl text-ink-300">
+          Each night, choose what to air in 4 time slots. Win viewers, earn money, avoid crowded genres. Most cash after 14 nights wins.
         </p>
       </Reveal>
       <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          ["₹200 Cr", "starting cash"],
-          ["₹1 Cr", "per viewer, every slot"],
-          ["4 slots", "7, 8, 9 and 10 PM"],
+          ["₹200 Cr", "to start"],
+          ["₹1 Cr", "per viewer"],
+          ["3 min", "to decide"],
           ["14 nights", "most cash wins"],
         ].map(([v, l], i) => (
           <Reveal key={l} from="up" delay={i * 90}>
@@ -419,71 +275,71 @@ export function EventGuide() {
           </Reveal>
         ))}
       </div>
-      <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-400">Teams of 1 or 2. All money is in ₹ Crore. About three hours on the day.</p>
+
+      {/* What to bring */}
+      <Reveal from="up" className="mx-auto mt-10 max-w-4xl">
+        <div className="panel grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
+          {[
+            ["Bring", "The laptop you registered on, charged, with its charger."],
+            ["Same browser", "Use the same browser you registered in. It keeps you signed in."],
+            ["Stay online", "Join the venue Wi-Fi, or keep a phone hotspot ready."],
+          ].map(([t, d]) => (
+            <div key={t}>
+              <div className="label text-amber">{t}</div>
+              <p className="mt-1 text-sm text-ink-300">{d}</p>
+            </div>
+          ))}
+        </div>
+      </Reveal>
 
       <div className="mt-20">
-        <Chapter eyebrow="Part 1" title="Before Round 1" sub="The team leader registers days before, on the laptop the team will use. On the day, open it and you’re in." />
+        <Chapter eyebrow="Part 1" title="Getting in" />
         <Timeline steps={BEFORE} start={1} />
       </div>
 
       <div className="mt-10">
-        <Chapter eyebrow="Part 2 · repeats 14 times" title="Every round" sub="About 10 minutes each: ratings, decide, lock, reveal, results." />
+        <Chapter eyebrow="Part 2" title="Every round" sub="About 10 minutes, 14 times." />
         <Timeline steps={ROUND} start={BEFORE.length + 1} />
       </div>
 
-      <div className="mt-20">
-        <Chapter eyebrow="Part 3" title="Half-time and the end" />
+      <div className="mt-10">
+        <Chapter eyebrow="Part 3" title="The finish" />
         <Timeline steps={AFTER} start={BEFORE.length + ROUND.length + 1} />
       </div>
 
-      {/* Worked example */}
-      <div className="mt-10">
-        <Chapter eyebrow="Putting it together" title="A full worked example" sub="Say 8 PM has 240 viewers and a show costs ₹30 Cr. 60% want Sports (144 viewers) and 15% want Comedy (36 viewers)." />
-        <Reveal from="up" className="mx-auto max-w-3xl">
-          <div className="panel p-5 sm:p-6">
-            <Bullets
-              items={[
-                <>A and B both air Sports. A spends ₹9 Cr on marketing, B spends ₹3 Cr.</>,
-                <>C attacks A at 8 PM.</>,
-                <>D airs Comedy, and nobody else does.</>,
-              ]}
-            />
-            <Table
-              head={["", "A", "B", "D"]}
-              align={["l", "r", "r", "r"]}
-              rows={[
-                ["Equal third (48 viewers, split 2 ways)", "24", "24", "36 (alone, gets all)"],
-                ["Marketing part (96 viewers, split 9 : 3)", "72", "24", "—"],
-                ["Viewers before attacks", "96", "48", "36"],
-                ["After attacks", <span key="a" className="text-onair">halved to 48</span>, "48", "36"],
-                ["Money (₹1 Cr per viewer)", "₹48 Cr", "₹48 Cr", "₹36 Cr"],
-                ["Show cost (8 PM)", "−₹30 Cr", "−₹30 Cr", "−₹30 Cr"],
-                ["Marketing", "−₹9 Cr", "−₹3 Cr", "₹0 Cr"],
-                [<b key="p" className="text-paper">Profit in this slot</b>, money(9), money(15), money(6)],
-              ]}
-            />
-            <p className="mt-4 text-sm leading-relaxed text-ink-300 sm:text-[15px]">
-              Without the attack, A would have made ₹57 Cr. C paid ₹12 Cr to knock ₹48 Cr off A, and B ended up ahead of A while spending a third as much on marketing.
-            </p>
-          </div>
-        </Reveal>
+      {/* Tips */}
+      <div className="mt-16">
+        <Chapter eyebrow="Before you play" title="Quick tips" />
+        <div className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2">
+          {[
+            ["Avoid the crowd", "The most popular genre is only good if few teams pick it. A quieter genre all to yourself often pays more."],
+            ["Cheap slots are safe", `7 PM and 10 PM cost just ₹${cfg["7PM"].cost} and ₹${cfg["10PM"].cost} Cr. Even a small audience there is profit.`],
+            ["Don't market alone", "Marketing only matters on a genre you share. If you're alone, it's money thrown away."],
+            ["Mind your cash", "You can't spend more than you have. A bad night early hurts every round after it."],
+          ].map(([t, d], i) => (
+            <Reveal key={t} from={i % 2 ? "right" : "left"}>
+              <div className="panel h-full p-4">
+                <div className="font-semibold">{t}</div>
+                <p className="mt-1 text-sm text-ink-400">{d}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </div>
 
       {/* Cheat sheet */}
-      <div className="mt-24">
-        <Chapter eyebrow="Keep this in mind" title="Cheat sheet" />
+      <div className="mt-16">
+        <Chapter eyebrow="Keep this handy" title="Cheat sheet" />
         <Reveal from="up" className="mx-auto max-w-3xl">
           <div className="panel rack p-6 sm:p-8">
             <Bullets
               items={[
-                <>You start with {b("₹200 Cr")}. The most cash after Round 14 wins.</>,
-                <>Each night, pick a show for 7, 8, 9 and 10 PM, with {b("at least 2 real shows")}.</>,
-                <>Viewers: 7 PM {cfg["7PM"].viewers}, 8 PM {cfg["8PM"].viewers}, 9 PM {cfg["9PM"].viewers}, 10 PM {cfg["10PM"].viewers}. Every viewer = ₹1 Cr.</>,
-                <>A show costs ₹{cfg["7PM"].cost} Cr at 7 PM, ₹{cfg["8PM"].cost} Cr at 8 PM, ₹{cfg["9PM"].cost} Cr at 9 PM and ₹{cfg["10PM"].cost} Cr at 10 PM. Reruns are free but earn nothing.</>,
-                <>Alone on a genre = all its viewers. Shared = 1/3 split equally, 2/3 split by marketing spend (all equally if nobody spent).</>,
-                <>Marketing: ₹0 to ₹40 Cr per slot. It&apos;s wasted if you&apos;re alone.</>,
-                <>Attack: ₹12 Cr, once per round, halves one rival&apos;s slot. Every attack is public.</>,
-                <>No talking to other teams while the timer is running.</>,
+                <>Start with {b("₹200 Cr")}. Every viewer pays {b("₹1 Cr")}.</>,
+                <>Pick a show for each slot, with {b("at least 2 real shows")}. Reruns are free but earn nothing.</>,
+                <>Shows cost ₹{cfg["7PM"].cost} / ₹{cfg["8PM"].cost} / ₹{cfg["9PM"].cost} / ₹{cfg["10PM"].cost} Cr at 7 / 8 / 9 / 10 PM.</>,
+                <>Alone on a genre = all its viewers. Shared = split, mostly by marketing.</>,
+                <>Marketing: up to ₹40 Cr per slot. Attack: ₹12 Cr, halves one rival&apos;s slot, once a round.</>,
+                <>3 minutes to decide. No talking to other teams while the timer runs.</>,
               ]}
             />
             <div className="mt-6 flex justify-center gap-1.5">
@@ -497,8 +353,7 @@ export function EventGuide() {
       <Reveal from="up" className="mx-auto mt-20 max-w-xl text-center">
         <h2 className="display text-5xl">Ready to go on air?</h2>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/register" className="key key-primary h-12 px-6 text-base">Register as team leader</Link>
-          <a href="#" className="key h-12 px-6 text-base">Back to login</a>
+          <a href="#" className="key key-primary h-12 px-6 text-base">Register as team leader ↑</a>
         </div>
       </Reveal>
 

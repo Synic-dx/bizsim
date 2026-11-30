@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoReload } from "@/components/useLive";
+import { confirmBox, promptBox } from "@/components/dialogs";
 import { useEffect, useState } from "react";
 import {
   addMember, addTeamToGame, createTeamManually, deleteTeam, exportCsv, listTeams, removeMember, removeTeamFromGame,
@@ -26,6 +28,7 @@ export default function TeamsAdmin() {
     if (d) setTeams(d);
   };
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoReload(game?.id, load);
 
   const list = (teams ?? []).filter((t) => !q || t.name.toLowerCase().includes(q.toLowerCase()) || t.team_members.some((m) => m.students.name.toLowerCase().includes(q.toLowerCase()) || m.students.roll_no.toLowerCase().includes(q.toLowerCase())));
   const inGame = (t: Team) => !!game && t.game_teams.some((g) => g.game_id === game.id);
@@ -71,7 +74,7 @@ export default function TeamsAdmin() {
               </div>
               {game ? (
                 inGame(t) ? (
-                  <Button variant="ghost" className="min-h-9 text-xs" onClick={async () => { const r = askReason(`Remove ${t.name} from ${game.name}? Their plans, results and cash in this game are deleted.`); if (r) { await run(removeTeamFromGame(game.id, t.id, r), "Removed from game"); load(); } }}>Remove from game</Button>
+                  <Button variant="ghost" className="min-h-9 text-xs" onClick={async () => { const r = await askReason(`Remove ${t.name} from ${game.name}? Their plans, results and cash in this game are deleted.`); if (r) { await run(removeTeamFromGame(game.id, t.id, r), "Removed from game"); load(); } }}>Remove from game</Button>
                 ) : (
                   <Button className="min-h-9 text-xs" onClick={async () => { await run(addTeamToGame(game.id, t.id, "Added by admin"), `Added to ${game.name}`); load(); }}>Add to {game.name}</Button>
                 )
@@ -85,7 +88,7 @@ export default function TeamsAdmin() {
                     {m.students.name} {m.is_creator ? <span className="label ml-1 text-amber">creator</span> : null}
                     <span className="num ml-2 text-xs text-ink-400">{m.students.roll_no} · {m.students.batch}</span>
                   </span>
-                  <button className="text-xs text-ink-400 hover:text-down" onClick={async () => { const r = askReason(`Remove ${m.students.name} from ${t.name}`); if (r) { await run(removeMember(t.id, m.students.id, r), "Member removed"); load(); } }}>Remove</button>
+                  <button className="text-xs text-ink-400 hover:text-down" onClick={async () => { const r = await askReason(`Remove ${m.students.name} from ${t.name}`); if (r) { await run(removeMember(t.id, m.students.id, r), "Member removed"); load(); } }}>Remove</button>
                 </li>
               ))}
               {t.team_members.length < 2 ? (
@@ -96,11 +99,11 @@ export default function TeamsAdmin() {
             </ul>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const n = prompt("New team name", t.name); if (n && n !== t.name) { await run(renameTeam(t.id, n, "Admin rename"), "Renamed"); load(); } }}>Rename</Button>
-              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { if (!confirm(`Create a login link for ${t.name}? It signs a laptop in as this team. Any earlier link stops working.`)) return; const l = await run(createLoginLink(t.id)); if (l) setLink(l); }}>Login link</Button>
+              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const n = await promptBox("New team name", t.name); if (n && n !== t.name) { await run(renameTeam(t.id, n, "Admin rename"), "Renamed"); load(); } }}>Rename</Button>
+              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { if (!await confirmBox(`Create a login link for ${t.name}? It signs a laptop in as this team. Any earlier link stops working.`)) return; const l = await run(createLoginLink(t.id)); if (l) setLink(l); }}>Login link</Button>
               {t.locked_until ? <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { await run(unlockTeam(t.id), "Unlocked"); load(); }}>Unlock login</Button> : null}
-              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const r = askReason(t.is_active ? "Deactivate (airs Reruns, stays on the board)" : "Re-activate"); if (r) { await run(setTeamActive(t.id, !t.is_active, r), t.is_active ? "Deactivated" : "Activated"); load(); } }}>{t.is_active ? "Deactivate" : "Activate"}</Button>
-              <Button variant="ghost" className="min-h-8 px-2.5 text-xs text-down" onClick={async () => { const r = askReason(`DELETE team ${t.name} everywhere, including its game history`); if (r) { await run(deleteTeam(t.id, r), "Team deleted"); load(); } }}>Delete</Button>
+              <Button variant="ghost" className="min-h-8 px-2.5 text-xs" onClick={async () => { const r = await askReason(t.is_active ? "Deactivate (airs Reruns, stays on the board)" : "Re-activate"); if (r) { await run(setTeamActive(t.id, !t.is_active, r), t.is_active ? "Deactivated" : "Activated"); load(); } }}>{t.is_active ? "Deactivate" : "Activate"}</Button>
+              <Button variant="ghost" className="min-h-8 px-2.5 text-xs text-down" onClick={async () => { const r = await askReason(`DELETE team ${t.name} everywhere, including its game history`); if (r) { await run(deleteTeam(t.id, r), "Team deleted"); load(); } }}>Delete</Button>
             </div>
           </Panel>
         ))}

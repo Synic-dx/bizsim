@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
 import { ColorBars } from "./ui";
 import { cx } from "@/lib/cx";
-import { DEFAULT_RULES, GENRES, GENRE_CODES, PARTNERS, SLOT_CODES, SLOT_LABEL } from "@/lib/constants";
+import { DEFAULT_RULES, FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, PARTNERS, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode } from "@/lib/constants";
 
 const cfg = DEFAULT_RULES.slot_config;
 
@@ -281,6 +281,99 @@ const DEMOS: { title: string; lead: ReactNode; body: ReactNode }[] = [
   },
 ];
 
+
+// ───────────────────────────── how viewers choose ─────────────────────────────
+
+/** Example only (not real game data): 8 PM on a normal night vs. a night with big Reality news. */
+const EX_NEWS = "Superstar wedding streamed live tonight";
+const EX_BEFORE: Record<GenreCode, number> = { CRIME: 15, REALITY: 15, NEWS: 15, COMEDY: 15, SPORTS: 25, DOCU: 15 };
+const EX_AFTER: Record<GenreCode, number> = { CRIME: 10, REALITY: 35, NEWS: 10, COMEDY: 10, SPORTS: 25, DOCU: 10 };
+
+function Bars({ data, label }: { data: Record<GenreCode, number>; label: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="label mb-2">{label}</div>
+      <ul className="space-y-1.5">
+        {GENRE_CODES.map((g) => (
+          <li key={g} className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs sm:text-sm">
+            <span className="truncate text-ink-300">{GENRES[g].short}</span>
+            <span className="h-2.5 overflow-hidden rounded-[2px] bg-ink-800">
+              <span className="block h-full rounded-[2px]" style={{ width: `${data[g] * 2}%`, background: GENRES[g].color }} />
+            </span>
+            <span className="num text-right text-ink-200">{data[g]}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function HowViewersChoose() {
+  const v = cfg["8PM"].viewers;
+  return (
+    <div className="mx-auto grid max-w-4xl gap-3">
+      <Reveal from="left" className="min-w-0">
+        <article className="panel min-w-0 p-5 sm:p-6">
+          <div className="label text-amber">Step 1 · remember this</div>
+          <h3 className="display mt-1 text-3xl">A normal night</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-300">
+            Every slot has a {b("favourite genre")} that gets {b(`${FAVOURITE_SHARE}%`)} of its viewers. Every other genre gets {b(`${NORMAL_SHARE}%`)}. This is your starting guess every round.
+          </p>
+          <Table
+            head={["Slot", "Viewers", "Show cost", `Favourite (${FAVOURITE_SHARE}%)`, `Others (${NORMAL_SHARE}% each)`]}
+            align={["l", "r", "r", "l", "r"]}
+            rows={SLOT_CODES.map((s) => [
+              SLOT_LABEL[s],
+              cfg[s].viewers,
+              `₹${cfg[s].cost} Cr`,
+              <span key="f" className="inline-flex items-center gap-2 font-sans">
+                <span className="size-2.5 rounded-[2px]" style={{ background: GENRES[SLOT_FAVOURITE[s]].color }} />
+                {GENRES[SLOT_FAVOURITE[s]].name} · {Math.round((cfg[s].viewers * FAVOURITE_SHARE) / 100)} viewers
+              </span>,
+              `${Math.round((cfg[s].viewers * NORMAL_SHARE) / 100)} viewers`,
+            ])}
+            note="The favourites are also shown on your screen during every round."
+          />
+        </article>
+      </Reveal>
+
+      <Reveal from="right" className="min-w-0">
+        <article className="panel min-w-0 p-5 sm:p-6">
+          <div className="label text-amber">Step 2 · read the news</div>
+          <h3 className="display mt-1 text-3xl">Tonight&apos;s news moves the numbers</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-300">
+            Each round opens with a newspaper: {b("1 or 2 stories")}. The news is honest: if it points at a genre, that genre really gains. A big story can add about {b("+20 points")} to its genre, and the other genres
+            lose a little to make room. A story that names a time (&ldquo;from 8 PM&rdquo;) only changes those slots.
+          </p>
+          <div className="mt-4 rounded-md bg-[#f2ebd9] px-4 py-3 text-[#1c1812]" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-[#6b6150]">Example · not from the game</div>
+            <div className="mt-1 text-xl font-bold">{EX_NEWS}</div>
+          </div>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            <Bars data={EX_BEFORE} label={`8 PM · normal night`} />
+            <Bars data={EX_AFTER} label={`8 PM · with that news`} />
+          </div>
+          <Example>
+            Reality goes from {NORMAL_SHARE}% to 35%: {b(`${Math.round((v * 35) / 100)} of ${v} viewers`)} instead of {Math.round((v * NORMAL_SHARE) / 100)}. Sports, the 8 PM favourite, still holds{" "}
+            {FAVOURITE_SHARE}%. So Reality is the big prize, but expect rivals to see it too. Sports alone may pay better than Reality shared four ways.
+          </Example>
+        </article>
+      </Reveal>
+
+      <Reveal from="left" className="min-w-0">
+        <article className="panel min-w-0 p-5 sm:p-6">
+          <div className="label text-amber">Step 3 · learn as you go</div>
+          <h3 className="display mt-1 text-3xl">Check the last nights</h3>
+          <p className="mt-2 text-sm leading-relaxed text-ink-300">
+            The real shares are hidden while you decide and shown at the top of the reveal. While you choose, your screen shows the {b("last 3 nights")}: their news and the real shares. Use them to see how
+            strongly a story moves viewers.
+          </p>
+        </article>
+      </Reveal>
+    </div>
+  );
+}
+
 // ───────────────────────────── rendering ─────────────────────────────
 
 function Timeline({ steps, start }: { steps: Step[]; start: number }) {
@@ -377,6 +470,11 @@ export function EventGuide() {
       </div>
 
       <div className="mt-10">
+        <Chapter eyebrow="Reading the night" title="How viewers choose" sub="Two things to know: the slot favourites, and how the news moves them." />
+        <HowViewersChoose />
+      </div>
+
+      <div className="mt-16">
         <Chapter eyebrow="Part 3" title="The finish" />
         <Timeline steps={AFTER} start={BEFORE.length + ROUND.length + 1} />
       </div>

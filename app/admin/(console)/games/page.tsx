@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmBox, promptBox } from "@/components/dialogs";
 import { useOrigin } from "@/components/useOrigin";
 import { useState } from "react";
 import { createGame, deleteGame, regenerateCode, regenerateScreenKey, renameGame, resetGame, selectGame, setGameStatus } from "@/actions/admin";
@@ -63,21 +64,21 @@ export default function GamesPage() {
                 {g.status === "draft" ? <Button variant="primary" onClick={() => act(setGameStatus(g.id, "open"), "Open for joining")}>Open for joining</Button> : null}
                 {g.status === "open" ? <Button onClick={() => act(setGameStatus(g.id, "draft"), "Closed (back to draft)")}>Close</Button> : null}
                 {g.status === "open" || g.status === "running" ? (
-                  <Button variant="red" onClick={() => { const r = askReason(`Finish '${g.name}'? Results are frozen.`); if (r) act(setGameStatus(g.id, "finished", r), "Game finished"); }}>Finish</Button>
+                  <Button variant="red" onClick={async () => { const r = await askReason(`Finish '${g.name}'? Results are frozen.`); if (r) act(setGameStatus(g.id, "finished", r), "Game finished"); }}>Finish</Button>
                 ) : null}
                 {g.status === "finished" ? (
-                  <Button onClick={() => { const r = askReason("Re-open this finished game as running"); if (r) act(setGameStatus(g.id, "running", r), "Re-opened"); }}>Re-open</Button>
+                  <Button onClick={async () => { const r = await askReason("Re-open this finished game as running"); if (r) act(setGameStatus(g.id, "running", r), "Re-opened"); }}>Re-open</Button>
                 ) : null}
               </div>
             </div>
             <details className="mt-3 border-t border-ink-700/60 pt-3">
               <summary className="label cursor-pointer select-none hover:text-ink-200">More actions</summary>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button onClick={async () => { const n = prompt("New name", g.name); if (n) { await run(renameGame(g.id, n), "Renamed"); reload(); } }}>Rename</Button>
-                <Button onClick={async () => { if (confirm("Generate a new game code? The old one stops working.")) { await run(regenerateCode(g.id), "New code"); reload(); } }}>New game code</Button>
-                <Button onClick={async () => { if (confirm("New big screen key? The old screen link stops working.")) { await run(regenerateScreenKey(g.id), "New screen key"); reload(); } }}>New screen key</Button>
-                <Button onClick={async () => { const r = askReason("RESET this game: deletes all plans, results and cash changes (teams stay joined)"); if (r) { await run(resetGame(g.id, r), "Game reset"); reload(); } }}>Reset game</Button>
-                <Button variant="red" onClick={async () => { const r = askReason(`DELETE '${g.name}' and everything in it. This cannot be undone.`); if (r) { await run(deleteGame(g.id, r), "Deleted"); reload(); } }}>Delete game</Button>
+                <Button onClick={async () => { const n = await promptBox("New name", g.name); if (n) { await run(renameGame(g.id, n), "Renamed"); reload(); } }}>Rename</Button>
+                <Button onClick={async () => { if (await confirmBox("Generate a new game code? The old one stops working.")) { await run(regenerateCode(g.id), "New code"); reload(); } }}>New game code</Button>
+                <Button onClick={async () => { if (await confirmBox("New big screen key? The old screen link stops working.")) { await run(regenerateScreenKey(g.id), "New screen key"); reload(); } }}>New screen key</Button>
+                <Button onClick={async () => { const r = await askReason("RESET this game: deletes all plans, results and cash changes (teams stay joined)"); if (r) { await run(resetGame(g.id, r), "Game reset"); reload(); } }}>Reset game</Button>
+                <Button variant="red" onClick={async () => { const r = await askReason(`DELETE '${g.name}' and everything in it. This cannot be undone.`); if (r) { await run(deleteGame(g.id, r), "Deleted"); reload(); } }}>Delete game</Button>
               </div>
             </details>
           </Panel>

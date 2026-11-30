@@ -5,11 +5,11 @@ import Link from "next/link";
 import { publicLeaderboard } from "@/actions/public";
 import { AttackLog, Leaderboard } from "@/components/game";
 import { Empty, Logo, Panel } from "@/components/ui";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 
 export default function LeaderboardPage() {
   const [gameId, setGameId] = useState<string | null>(null);
-  const { data: wrap } = useLive(async () => ({ lb: await publicLeaderboard() }), { gameId, slowMs: 5000 });
+  const { data: wrap } = useLive(async () => ({ lb: await feed<Awaited<ReturnType<typeof publicLeaderboard>>>("public-leaderboard") }), { gameId, slowMs: 5000 });
   const data = wrap?.lb;
   useEffect(() => setGameId(data?.game.id ?? null), [data?.game.id]);
   return (

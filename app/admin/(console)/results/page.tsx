@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoReload } from "@/components/useLive";
+import { promptBox } from "@/components/dialogs";
 import { useEffect, useState } from "react";
 import { adjustCash, deleteLedgerRow, getResultsData, rescoreRound } from "@/actions/admin";
 import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
@@ -21,6 +23,7 @@ export default function ResultsAdmin() {
     if (d) setData(d);
   };
   useEffect(() => { load(); }, [game?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoReload(game?.id, load);
 
   if (!game) return <NeedGame />;
   if (!data) return <PageHead title="Results & money" sub="Loading…" />;
@@ -63,9 +66,9 @@ export default function ResultsAdmin() {
                       variant="ghost"
                       className="min-h-8 px-2 text-xs"
                       onClick={async () => {
-                        const a = prompt(`Adjust ${t.name}'s cash by how much? (negative for a penalty)`, "-10");
+                        const a = await promptBox(`Adjust ${t.name}'s cash by how much? (negative for a penalty)`, "-10");
                         if (!a) return;
-                        const reason = askReason(`Adjust cash by ₹${a} Cr`);
+                        const reason = await askReason(`Adjust cash by ₹${a} Cr`);
                         if (!reason) return;
                         await run(adjustCash(game.id, t.id, Number(a), reason), "Cash adjusted");
                         load();
@@ -96,7 +99,7 @@ export default function ResultsAdmin() {
               );
             })}
             {r ? (
-              <Button variant="ghost" className="min-h-8 px-2 text-xs" onClick={async () => { const reason = askReason(`Re-run scoring for round ${round}`); if (reason) { await run(rescoreRound(game.id, round, reason), "Re-scored"); load(); } }}>Re-score</Button>
+              <Button variant="ghost" className="min-h-8 px-2 text-xs" onClick={async () => { const reason = await askReason(`Re-run scoring for round ${round}`); if (reason) { await run(rescoreRound(game.id, round, reason), "Re-scored"); load(); } }}>Re-score</Button>
             ) : null}
           </div>
         }
@@ -180,7 +183,7 @@ export default function ResultsAdmin() {
                   <td className="px-2 py-1.5 text-right"><Money value={Number(l.amount)} sign /></td>
                   <td className="px-2 py-1.5 text-xs text-ink-300">{l.note}</td>
                   <td className="px-4 py-1.5 text-right">
-                    <button className="text-xs text-ink-500 hover:text-down" onClick={async () => { const reason = askReason("Delete this ledger row"); if (reason) { await run(deleteLedgerRow(game.id, l.id, reason), "Row deleted"); load(); } }}>Delete</button>
+                    <button className="text-xs text-ink-500 hover:text-down" onClick={async () => { const reason = await askReason("Delete this ledger row"); if (reason) { await run(deleteLedgerRow(game.id, l.id, reason), "Row deleted"); load(); } }}>Delete</button>
                   </td>
                 </tr>
               ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmBox, notify } from "@/components/dialogs";
 import { useEffect, useState } from "react";
 import { getAppSettings, resetEverything, saveDefaultRules, saveGameRules } from "@/actions/admin";
 import { askReason, PageHead, useAdmin } from "@/components/admin/kit";
@@ -73,7 +74,7 @@ export default function SettingsPage() {
                 variant="primary"
                 onClick={async () => {
                   let reason: string | undefined;
-                  if (locked) { const r = askReason("Change rules of a running game"); if (!r) return; reason = r; }
+                  if (locked) { const r = await askReason("Change rules of a running game"); if (!r) return; reason = r; }
                   await run(saveGameRules(game.id, gameRules, reason), "Game rules saved");
                   reload();
                 }}
@@ -127,12 +128,12 @@ function DangerZone() {
             loading={busy}
             disabled={confirmText.trim().toUpperCase() !== "RESET" || reason.trim().length < 3}
             onClick={async () => {
-              if (!confirm("Really delete every game and every team? This cannot be undone.")) return;
+              if (!await confirmBox({ title: "Delete every game and every team?", body: "This cannot be undone.", ok: "Delete everything", tone: "danger" })) return;
               setBusy(true);
               const res = await run(resetEverything(confirmText, reason));
               setBusy(false);
               if (res) {
-                alert(`Done. Deleted ${res.games} game(s) and ${res.teams} team(s).`);
+                notify(`Done. Deleted ${res.games} game(s) and ${res.teams} team(s).`);
                 setConfirmText("");
                 setReason("");
                 reload();

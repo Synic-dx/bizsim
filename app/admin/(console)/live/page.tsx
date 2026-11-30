@@ -1,14 +1,16 @@
 "use client";
 
+import { confirmBox, promptBox } from "@/components/dialogs";
 import { useEffect, useRef, useState } from "react";
 import {
   adminEditPlan, advancePhase, botsPlay, createBotTeams, extendTimer, forceState, getLiveControl, lockNow,
   pauseTimer, reopenDeciding, rescoreRound, setGameStatus, setTimer,
 } from "@/actions/admin";
 import { askReason, Modal, NeedGame, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
-import { Leaderboard, RatingsGrid, RevealSlotBoard, WhatsGoingOn } from "@/components/game";
+import { Leaderboard, RatingsGrid, RevealSlotBoard } from "@/components/game";
+import { WhatsGoingOn } from "@/components/news";
 import { Button, Channel, Clock, Field, GenreTag, Led, Money, OnAir, Panel, cx, useCountdown } from "@/components/ui";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 import { GENRES, GENRE_CODES, PHASE_LABEL, ROUND_NOS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS, roundName, type GenreCode, type Phase, type SlotCode } from "@/lib/constants";
 import { nextStep } from "@/lib/phase";
 import type { PlanDraft } from "@/lib/rules";
@@ -25,7 +27,7 @@ export default function LivePage() {
   const { data, refresh } = useLive(
     async () => {
       if (!game) return null;
-      const r = await getLiveControl(game.id);
+      const r = await feed<Awaited<ReturnType<typeof getLiveControl>>>("control", { game: game.id });
       return { r, at: Date.now() };
     },
     { gameId: game?.id, fast: true, fastMs: 2000 },
@@ -116,7 +118,7 @@ export default function LivePage() {
                 <Button
                   variant="ghost"
                   onClick={async () => {
-                    if (!confirm("Skip the practice round and start Round 1 now?")) return;
+                    if (!await confirmBox("Skip the practice round and start Round 1 now?")) return;
                     await run(forceState(game.id, { phase: "lobby", round_no: 0, reveal_slot: 0 }, "Skip practice"));
                     await run(advancePhase(game.id), "Round 1 started");
                     refresh();
@@ -131,7 +133,7 @@ export default function LivePage() {
           {allReady ? (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-up/40 bg-up/[0.08] px-4 py-3 sm:px-6">
               <span className="text-sm font-semibold text-up">All {activeCount} teams have locked in.</span>
-              <Button variant="red" className="min-h-9" onClick={async () => { if (confirm("Everyone is locked in. Lock the round now?")) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock the round now</Button>
+              <Button variant="red" className="min-h-9" onClick={async () => { if (await confirmBox("Everyone is locked in. Lock the round now?")) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock the round now</Button>
             </div>
           ) : null}
           {st.phase === "deciding" ? (
@@ -140,9 +142,9 @@ export default function LivePage() {
               <Button onClick={async () => { await run(pauseTimer(game.id), paused ? "Timer resumed" : "Timer paused"); refresh(); }}>{paused ? "Resume timer" : "Pause timer"}</Button>
               <Button
                 onClick={async () => {
-                  const s = prompt("Set the timer to how many seconds from now?", "120");
+                  const s = await promptBox("Set the timer to how many seconds from now?", "120");
                   if (!s) return;
-                  const r = askReason("Set timer");
+                  const r = await askReason("Set timer");
                   if (!r) return;
                   await run(setTimer(game.id, Number(s), r), "Timer set");
                   refresh();
@@ -150,7 +152,7 @@ export default function LivePage() {
               >
                 Set timer…
               </Button>
-              <Button variant="red" onClick={async () => { if (confirm("Lock all plans now?")) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock now</Button>
+              <Button variant="red" onClick={async () => { if (await confirmBox({ title: "Lock all plans now?", body: "Teams can no longer change their plans.", ok: "Lock now", tone: "danger" })) { await run(lockNow(game.id), "Locked"); refresh(); } }}>Lock now</Button>
             </div>
           ) : null}
         </Panel>
@@ -160,9 +162,9 @@ export default function LivePage() {
             <Button
               disabled={!live.round}
               onClick={async () => {
-                const s = prompt("Re-open deciding for how many seconds?", "120");
+                const s = await promptBox("Re-open deciding for how many seconds?", "120");
                 if (!s) return;
-                const r = askReason("Re-open deciding (deletes this round's scoring)");
+                const r = await askReason("Re-open deciding (deletes this round's scoring)");
                 if (!r) return;
                 await run(reopenDeciding(game.id, Number(s), r), "Deciding re-opened");
                 refresh();
@@ -173,9 +175,9 @@ export default function LivePage() {
             <Button
               disabled={st.round_no === null}
               onClick={async () => {
-                const n = prompt("Re-run scoring for which round?", String(st.round_no ?? 1));
+                const n = await promptBox("Re-run scoring for which round?", String(st.round_no ?? 1));
                 if (n === null) return;
-                const r = askReason(`Re-run scoring for round ${n}`);
+                const r = await askReason(`Re-run scoring for round ${n}`);
                 if (!r) return;
                 await run(rescoreRound(game.id, Number(n), r), "Round re-scored");
                 refresh();
@@ -183,7 +185,7 @@ export default function LivePage() {
             >
               Re-run scoring
             </Button>
-            <Button onClick={async () => { const n = prompt("How many bot teams?", "6"); if (n) { await run(createBotTeams(game.id, Number(n)), "Bots added"); refresh(); } }}>Add bot teams</Button>
+            <Button onClick={async () => { const n = await promptBox("How many bot teams?", "6"); if (n) { await run(createBotTeams(game.id, Number(n)), "Bots added"); refresh(); } }}>Add bot teams</Button>
             <Button disabled={st.phase !== "deciding"} onClick={async () => { const n = await run(botsPlay(game.id)); if (n !== undefined) { refresh(); } }}>Bots save plans</Button>
           </div>
           <p className="mt-3 text-xs text-ink-400">Every action here is logged. Bot teams are for dry runs; delete them on the Teams page.</p>

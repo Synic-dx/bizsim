@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getMyState, type MyPlan, type MyResults, type MyState } from "@/actions/team";
 import { PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
-import { AttackLog, Leaderboard, RevealSlotBoard, SharesTable, WhatsGoingOn } from "@/components/game";
+import { AttackLog, Leaderboard, RevealSlotBoard, SharesTable } from "@/components/game";
+import { Favourites, NewsIntro, PastNights, WhatsGoingOn } from "@/components/news";
 import {
   Channel, Clock, ColorBars, CountUp, Empty, GenreTag, Led, Money, Notice, OnAir, Panel, StaticBurst, cx, fmt, useCountdown,
 } from "@/components/ui";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 import PlanEditor from "./PlanEditor";
 
 export default function PlayClient({ teamId }: { teamId: string }) {
@@ -18,7 +19,7 @@ export default function PlayClient({ teamId }: { teamId: string }) {
   const [fast, setFast] = useState(false);
   const { data, error } = useLive(
     async () => {
-      const r = await getMyState();
+      const r = await feed<Awaited<ReturnType<typeof getMyState>>>("me");
       return { r, at: Date.now() };
     },
     { gameId, fast, fastMs: 1500, slowMs: 4000 },
@@ -88,8 +89,11 @@ export default function PlayClient({ teamId }: { teamId: string }) {
 
         {phase === "ratings" ? (
           <div className="space-y-4">
-            <WhatsGoingOn events={view.round?.events ?? []} />
-            <Notice>Read what&apos;s going on and work out what people will want to watch. The exact numbers are revealed after the round locks. Plans open when the host starts the timer.</Notice>
+            <NewsIntro events={view.round?.events ?? []} roundNo={rn} storageKey={`news-${view.game.id}-${rn}`} targetId="news-box" />
+            <WhatsGoingOn id="news-box" events={view.round?.events ?? []} roundNo={rn} />
+            <Favourites />
+            <Notice>Start from the favourites, then adjust for tonight&apos;s news. The exact numbers are revealed after the round locks. Plans open when the host starts the timer.</Notice>
+            {view.past?.length ? <PastNights past={view.past} /> : null}
             <SlotCosts rules={view.rules} />
           </div>
         ) : null}
@@ -97,7 +101,9 @@ export default function PlayClient({ teamId }: { teamId: string }) {
         {phase === "deciding" ? (
           <div className="space-y-3">
             <DecideHeader endsAt={view.state.timer_ends_at} pausedLeft={view.state.timer_paused_left} offset={offset} headline={view.round?.events[0] ?? ""} />
-            <WhatsGoingOn events={view.round?.events ?? []} compact />
+            <WhatsGoingOn events={view.round?.events ?? []} roundNo={rn} compact />
+            <Favourites note={false} />
+            {view.past?.length ? <PastNights past={view.past} /> : null}
             <PlanEditor view={view} teamId={teamId} cash={me.cash} serverPlan={me.plan} />
           </div>
         ) : null}

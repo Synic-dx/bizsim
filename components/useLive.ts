@@ -79,3 +79,42 @@ export function useLive<T>(fetcher: () => Promise<T>, opts: { gameId?: string | 
 
   return { data, error, refresh, realtime };
 }
+
+/** GET a live feed from /api/live/<kind> (runs in parallel with clicks, unlike server actions). */
+export async function feed<T>(kind: string, params: Record<string, string> = {}): Promise<T> {
+  const qs = new URLSearchParams(params).toString();
+  const r = await fetch(`/api/live/${kind}${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+  if (!r.ok && r.status !== 200) throw new Error(`Connection problem (${r.status})`);
+  return (await r.json()) as T;
+}
+
+/**
+ * For pages that load with their own `load()` (admin Teams, Results): re-run it when the game
+ * changes (Realtime), when the tab comes back, and every `ms` as a safety net. Skips while a
+ * dialog or modal input is focused, so it never wipes what the admin is typing.
+ */
+export function useAutoReload(gameId: string | null | undefined, load: () => unknown, ms = 5000) {
+  const ref = useRef(load);
+  ref.current = load;
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      const a = document.activeElement;
+      if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) return;
+      ref.current();
+    };
+    const t = setInterval(tick, ms);
+    document.addEventListener("visibilitychange", tick);
+    const sb = gameId ? browserClient() : null;
+    const ch = sb && gameId
+      ? sb.channel(`reload-${gameId}-${Math.random().toString(36).slice(2, 8)}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "game_state", filter: `game_id=eq.${gameId}` }, tick)
+          .subscribe()
+      : null;
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+      if (sb && ch) sb.removeChannel(ch);
+    };
+  }, [gameId, ms]);
+}

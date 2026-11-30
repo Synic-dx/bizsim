@@ -18,6 +18,17 @@ export interface PublicView {
   standings: StandingRow[] | null;
   attacks: { round: number; attacker: string; target: string; slot: string }[] | null;
   teams: { id: string; name: string; channel: number; saved: boolean; ready: boolean; online: boolean; active: boolean }[];
+  /** The last 3 rounds already locked (so already revealed): their events and real shares, newest first. */
+  past: PastNight[] | null;
+}
+
+export interface PastNight { round_no: number; events: string[]; ratings: Ratings }
+
+async function loadPast(gameId: string, before: number): Promise<PastNight[]> {
+  const rows = (must(
+    await db().from("rounds").select("id, round_no, headline").eq("game_id", gameId).lt("round_no", before).not("locked_at", "is", null).order("round_no", { ascending: false }).limit(3),
+  ) ?? []) as { id: string; round_no: number; headline: string }[];
+  return Promise.all(rows.map(async (r) => ({ round_no: r.round_no, events: splitEvents(r.headline), ratings: await loadRatings(r.id) })));
 }
 
 // Genre shares are secret until the reveal. Teams and the big screen only get them from then on;
@@ -39,7 +50,8 @@ export async function buildPublicView(game: GameRow, opts: { withStandings?: boo
   const showReveal = round && (state.phase === "revealing" || state.phase === "results");
   const showStandings = opts.withStandings || ["results", "halftime", "finished", "lobby"].includes(state.phase);
 
-  const [ratings, reveal, stand, attacks, saved] = await Promise.all([
+  const showPast = round && ["ratings", "deciding", "locked"].includes(state.phase);
+  const [ratings, reveal, stand, attacks, saved, past] = await Promise.all([
     showRatings ? loadRatings(round!.id) : Promise.resolve(null),
     showReveal ? buildReveal(game, round!, state.phase === "results" ? 3 : state.reveal_slot, teams) : Promise.resolve(null),
     showStandings ? standings(game, teams) : Promise.resolve(null),
@@ -47,6 +59,7 @@ export async function buildPublicView(game: GameRow, opts: { withStandings?: boo
     round && state.phase === "deciding"
       ? db().from("plans").select("team_id, ready_at").eq("round_id", round.id).then((r) => new Map(((must(r) ?? []) as { team_id: string; ready_at: string | null }[]).map((x) => [x.team_id, !!x.ready_at])))
       : Promise.resolve(new Map<string, boolean>()),
+    showPast ? loadPast(game.id, round!.round_no) : Promise.resolve(null),
   ]);
 
   const now = Date.now();
@@ -74,6 +87,7 @@ export async function buildPublicView(game: GameRow, opts: { withStandings?: boo
       id: t.id, name: t.name, channel: t.channel, saved: saved.has(t.id), ready: saved.get(t.id) === true, active: t.is_active,
       online: !!t.last_seen && now - new Date(t.last_seen).getTime() < 15000,
     })),
+    past,
   };
   return { view, state, teams, round };
 }

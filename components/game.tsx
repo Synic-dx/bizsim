@@ -1,6 +1,6 @@
 "use client";
 
-import { FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, SLOT_CODES, SLOT_FAVOURITE, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
+import { FAVOURITE_SHARE, GENRES, GENRE_CODES, NORMAL_SHARE, SLOT_CODES, SLOT_LABEL, type GenreCode, type Ratings, type Rules } from "@/lib/constants";
 import type { RevealSlot, StandingRow } from "@/lib/game";
 import { Channel, CountUp, Money, cx, fmt } from "./ui";
 
@@ -53,23 +53,23 @@ export function RatingsGrid({ ratings, rules, spike, size = "md" }: { ratings: R
 }
 
 /** Tonight's real genre shares, compact (slots × genres). Shown once the round is revealed. */
-export function SharesTable({ ratings, size = "md", current }: { ratings: Ratings; size?: "md" | "xl"; current?: number }) {
+export function SharesTable({ ratings, size = "md", current, title = "Tonight's real shares" }: { ratings: Ratings; size?: "md" | "xl"; current?: number; title?: string }) {
   const xl = size === "xl";
   return (
     <div className="panel overflow-x-auto">
-      <div className={cx("flex items-baseline justify-between border-b border-ink-700/70", xl ? "px-5 py-3" : "px-3 py-2")}>
-        <span className={cx("label text-amber", xl && "text-base")}>Tonight&apos;s real shares</span>
-        <span className={cx("label", xl && "text-sm")}>normal night: 15% · favourite 25%</span>
+      <div className={cx("flex flex-wrap items-baseline justify-between gap-x-3 border-b border-ink-700/70", xl ? "px-5 py-3" : "px-3 py-2")}>
+        <span className={cx("label text-amber", xl && "text-base")}>{title}</span>
+        <span className={cx("label", xl && "text-sm")}>normal night: {NORMAL_SHARE}% · favourite {FAVOURITE_SHARE}%</span>
       </div>
       <table className={cx("w-full text-center", xl ? "text-xl lg:text-2xl" : "text-xs sm:text-sm")}>
         <thead>
           <tr className="text-ink-400">
-            <th className={cx("text-left font-medium", xl ? "px-5 py-2" : "px-3 py-1.5")}></th>
+            <th className={cx("text-left font-medium", xl ? "px-5 py-2" : "px-2 py-1.5 sm:px-3")}></th>
             {GENRE_CODES.map((g) => (
               <th key={g} className={cx("font-medium", xl ? "px-2 py-2" : "px-1 py-1.5")}>
-                <span className="inline-flex items-center gap-1.5">
+                <span className={cx("inline-flex items-center", xl ? "gap-1.5" : "flex-col gap-0.5 sm:flex-row sm:gap-1.5")}>
                   <span className={cx("shrink-0 rounded-[2px]", xl ? "size-3" : "size-2")} style={{ background: GENRES[g].color }} />
-                  {GENRES[g].short}
+                  {xl ? GENRES[g].short : <><span className="sm:hidden">{GENRES[g].short.slice(0, 3)}</span><span className="hidden sm:inline">{GENRES[g].short}</span></>}
                 </span>
               </th>
             ))}
@@ -80,7 +80,7 @@ export function SharesTable({ ratings, size = "md", current }: { ratings: Rating
             const max = Math.max(...GENRE_CODES.map((g) => ratings[s][g]));
             return (
               <tr key={s} className={cx("border-t border-ink-700/50", current === si && "bg-amber/10")}>
-                <td className={cx("num whitespace-nowrap text-left text-ink-300", xl ? "px-5 py-2" : "px-3 py-1.5")}>{SLOT_LABEL[s]}</td>
+                <td className={cx("num whitespace-nowrap text-left text-ink-300", xl ? "px-5 py-2" : "px-2 py-1.5 sm:px-3")}>{SLOT_LABEL[s]}</td>
                 {GENRE_CODES.map((g) => (
                   <td key={g} className={cx("num", xl ? "px-2 py-2" : "px-1 py-1.5", ratings[s][g] === max ? "font-bold text-paper" : "text-ink-400")}>
                     {ratings[s][g]}%
@@ -258,51 +258,3 @@ export function AttackLog({ attacks, size = "md" }: { attacks: { round: number; 
 
 // ───────────────────────────── what's going on ─────────────────────────────
 
-/** The round's events. The genre shares behind them stay hidden until the reveal. */
-export function WhatsGoingOn({ events, size = "md", compact }: { events: string[]; size?: "md" | "xl"; compact?: boolean }) {
-  const xl = size === "xl";
-  if (!events.length) return null;
-  return (
-    <div className={cx("overflow-hidden rounded-lg border border-ink-700 bg-ink-900", xl && "rounded-xl")}>
-      <div className={cx("flex items-center gap-3 bg-onair px-4 py-2 text-white", xl && "px-6 py-3")}>
-        <span className={cx("size-2 animate-pulse rounded-full bg-white", xl && "size-3")} />
-        <span className={cx("display", xl ? "text-4xl" : compact ? "text-lg" : "text-2xl")}>What&apos;s going on tonight</span>
-      </div>
-      <ol className={cx("divide-y divide-ink-700/70", xl && "divide-ink-700")}>
-        {events.map((e, i) => (
-          <li
-            key={i}
-            className={cx("flex animate-rise items-start gap-4", xl ? "px-6 py-5" : compact ? "px-4 py-2" : "px-4 py-3.5")}
-            style={{ animationDelay: `${i * 180}ms` }}
-          >
-            <span className={cx("display shrink-0 text-amber", xl ? "w-12 text-6xl" : compact ? "w-5 text-xl" : "w-7 text-3xl")}>{i + 1}</span>
-            <span className={cx("font-semibold leading-snug text-paper", xl ? "text-4xl" : compact ? "text-sm" : "text-lg")}>{e}</span>
-          </li>
-        ))}
-      </ol>
-      <NormalNight size={size} compact={compact} />
-    </div>
-  );
-}
-
-/** The public baseline players estimate from: tonight's events push genres up or down from here. */
-export function NormalNight({ size = "md", compact }: { size?: "md" | "xl"; compact?: boolean }) {
-  const xl = size === "xl";
-  return (
-    <div className={cx("border-t border-ink-700 bg-ink-850", xl ? "px-6 py-4" : compact ? "px-4 py-2" : "px-4 py-3")}>
-      <div className={cx("text-ink-300", xl ? "text-2xl" : compact ? "text-xs" : "text-sm")}>
-        <span className="font-semibold text-paper">Normal night:</span> every genre {NORMAL_SHARE}%, each slot&apos;s favourite {FAVOURITE_SHARE}%.
-        {compact ? null : <> Tonight&apos;s events push genres up or down from here.</>}
-      </div>
-      <div className={cx("mt-1.5 flex flex-wrap gap-x-4 gap-y-1", xl ? "text-2xl" : compact ? "text-xs" : "text-sm")}>
-        {SLOT_CODES.map((s) => (
-          <span key={s} className="flex items-center gap-1.5 whitespace-nowrap">
-            <span className="num text-ink-400">{SLOT_LABEL[s]}</span>
-            <span className={cx("rounded-[2px]", xl ? "size-3" : "size-2")} style={{ background: GENRES[SLOT_FAVOURITE[s]].color }} />
-            <span className="text-paper">{GENRES[SLOT_FAVOURITE[s]].short}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}

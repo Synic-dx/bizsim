@@ -1,9 +1,11 @@
 "use client";
 
+import { confirmBox } from "@/components/dialogs";
 import { useEffect, useState } from "react";
 import { copyRatings, getGameData, loadSampleNights, saveRoundData } from "@/actions/admin";
 import { askReason, NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
-import { RatingsGrid, WhatsGoingOn } from "@/components/game";
+import { RatingsGrid } from "@/components/game";
+import { WhatsGoingOn } from "@/components/news";
 import { Button, Field, Notice, Panel, cx } from "@/components/ui";
 import { GENRES, GENRE_CODES, ROUND_NOS, SLOT_CODES, SLOT_LABEL, emptyRatings, splitEvents, type GenreCode, type Ratings } from "@/lib/constants";
 import { rulesOf } from "@/lib/rules-client";
@@ -48,14 +50,14 @@ export default function GameDataPage() {
         sub="For each round: what's going on (teams see this) and the genre shares behind it (hidden until the reveal). Every slot must total exactly 100%. New games come with the default nights filled in."
         right={
           <>
-            <Button onClick={async () => { if (confirm("Reset every round that hasn't been shown to the default nights?")) { await run(loadSampleNights(game.id), "Default nights loaded"); load(); } }}>Reset to default nights</Button>
+            <Button onClick={async () => { if (await confirmBox("Reset every round that hasn't been shown to the default nights?")) { await run(loadSampleNights(game.id), "Default nights loaded"); load(); } }}>Reset to default nights</Button>
             {otherGames.length ? (
               <select
                 className="field min-h-11 w-full text-sm sm:w-56"
                 value=""
                 onChange={async (e) => {
                   if (!e.target.value) return;
-                  if (!confirm("Copy all rounds' ratings from that game? Rounds already shown here are skipped.")) return;
+                  if (!await confirmBox("Copy all rounds' ratings from that game? Rounds already shown here are skipped.")) return;
                   const n = await run(copyRatings(e.target.value, game.id));
                   if (n !== undefined) { load(); }
                 }}
@@ -74,7 +76,7 @@ export default function GameDataPage() {
           return (
             <button
               key={i}
-              onClick={() => { if (!dirty || confirm("Discard unsaved changes?")) setSel(i); }}
+              onClick={async () => { if (!dirty || await confirmBox({ title: "Discard unsaved changes?", ok: "Discard", tone: "danger" })) setSel(i); }}
               className={cx("flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm transition-colors", sel === i ? "border-amber bg-amber/10 text-paper" : "border-ink-700 bg-ink-850 text-ink-300 hover:border-ink-500")}
             >
               <span className={cx("size-1.5 rounded-full", ok ? "bg-up" : "bg-ink-600")} />
@@ -144,7 +146,7 @@ export default function GameDataPage() {
               disabled={!valid}
               onClick={async () => {
                 let reason: string | undefined;
-                if (cur?.shown) { const r = askReason("Edit ratings that were already shown"); if (!r) return; reason = r; }
+                if (cur?.shown) { const r = await askReason("Edit ratings that were already shown"); if (!r) return; reason = r; }
                 const ok = await run(saveRoundData(game.id, sel, headline, spike, grid, reason), "Saved");
                 if (ok !== undefined) load();
               }}
@@ -168,7 +170,7 @@ export default function GameDataPage() {
 
         <Panel label="Preview" pad>
           <div className="label mb-2">What teams see when the round starts</div>
-          <WhatsGoingOn events={splitEvents(headline)} />
+          <WhatsGoingOn events={splitEvents(headline)} roundNo={sel} />
           <div className="label mb-2 mt-5 text-onair">Hidden shares · revealed after the round locks</div>
           <RatingsGrid ratings={grid} rules={rulesOf(game)} spike={spike} />
         </Panel>

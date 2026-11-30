@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/dialogs";
 import { useEffect, useState } from "react";
 import { dbDelete, dbInsert, dbSelect, dbTables, dbUpdate, runSql } from "@/actions/admin";
 import { askReason, Modal, PageHead, useAdmin } from "@/components/admin/kit";
@@ -75,7 +76,7 @@ export default function DbPage() {
                     <tr key={i} className="border-t border-ink-700/50 hover:bg-ink-800/40">
                       <td className="whitespace-nowrap px-2 py-1.5">
                         <button className="mr-2 text-amber hover:underline" onClick={() => setEdit({ row: r, text: JSON.stringify(r, null, 2) })}>Edit</button>
-                        <button className="text-ink-500 hover:text-down" onClick={async () => { const reason = askReason(`Delete row ${JSON.stringify(keyOf(r))} from ${table}`); if (reason) { await run(dbDelete(table, keyOf(r), reason), "Deleted"); load(); } }}>Del</button>
+                        <button className="text-ink-500 hover:text-down" onClick={async () => { const reason = await askReason(`Delete row ${JSON.stringify(keyOf(r))} from ${table}`); if (reason) { await run(dbDelete(table, keyOf(r), reason), "Deleted"); load(); } }}>Del</button>
                       </td>
                       {cols.map((c) => (
                         <td key={c} className="num max-w-56 truncate whitespace-nowrap px-2 py-1.5 text-ink-200" title={String(JSON.stringify(r[c]))}>
@@ -104,7 +105,7 @@ export default function DbPage() {
                 onClick={async () => {
                   const readOnly = /^\s*(select|with|table|values|explain)\s/i.test(sql);
                   let reason = "read";
-                  if (!readOnly) { const r = askReason("Run a write query"); if (!r) return; reason = r; }
+                  if (!readOnly) { const r = await askReason("Run a write query"); if (!r) return; reason = r; }
                   const out = await run(runSql(sql, reason));
                   if (out) setSqlOut(out);
                 }}
@@ -149,8 +150,8 @@ export default function DbPage() {
               variant="red"
               onClick={async () => {
                 let values: Record<string, unknown>;
-                try { values = JSON.parse(edit.text); } catch { alert("That isn't valid JSON."); return; }
-                const reason = askReason(edit.row ? `Update ${table} row` : `Insert into ${table}`);
+                try { values = JSON.parse(edit.text); } catch { notify("That isn't valid JSON."); return; }
+                const reason = await askReason(edit.row ? `Update ${table} row` : `Insert into ${table}`);
                 if (!reason) return;
                 if (edit.row) {
                   const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => !keys.includes(k) && JSON.stringify(v) !== JSON.stringify(edit.row![k])));

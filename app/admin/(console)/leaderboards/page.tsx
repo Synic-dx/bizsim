@@ -5,14 +5,14 @@ import { getLeaderboards } from "@/actions/admin";
 import { NeedGame, PageHead, useAdmin } from "@/components/admin/kit";
 import { Leaderboard } from "@/components/game";
 import { Channel, Empty, Money, Panel, cx, fmt } from "@/components/ui";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 import { PLAY_ROUNDS, ROUND_NOS, roundName } from "@/lib/constants";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getLeaderboards>> extends infer R ? (R extends { ok: true; data: infer D } ? D : never) : never>;
 
 export default function LeaderboardsPage() {
   const { game } = useAdmin();
-  const { data: res } = useLive(async () => (game ? await getLeaderboards(game.id) : null), { gameId: game?.id, slowMs: 4000 });
+  const { data: res } = useLive(async () => (game ? await feed<Awaited<ReturnType<typeof getLeaderboards>>>("leaderboards", { game: game.id }) : null), { gameId: game?.id, slowMs: 4000 });
   const data: Data | null = res && res.ok ? res.data : null;
   const [round, setRound] = useState<number | null>(null);
 

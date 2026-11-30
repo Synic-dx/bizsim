@@ -7,7 +7,7 @@ import { getAppSettings, getLiveControl, setRegistration } from "@/actions/admin
 import { NeedGame, PageHead, StatusPill, useAdmin } from "@/components/admin/kit";
 import { Button, Led, Panel, cx } from "@/components/ui";
 import { PHASE_LABEL } from "@/lib/constants";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 
 export default function Overview() {
   const { game, run } = useAdmin();
@@ -15,7 +15,7 @@ export default function Overview() {
   useEffect(() => {
     run(getAppSettings()).then((s) => s && setRegOpen(s.registration_open));
   }, [run]);
-  const { data } = useLive(async () => (game ? await getLiveControl(game.id) : null), { gameId: game?.id, slowMs: 3000 });
+  const { data } = useLive(async () => (game ? await feed<Awaited<ReturnType<typeof getLiveControl>>>("control", { game: game.id }) : null), { gameId: game?.id, slowMs: 3000 });
   const live = data?.ok ? data.data : null;
   const online = live?.view.teams.filter((t) => t.online).length ?? 0;
   const origin = useOrigin();

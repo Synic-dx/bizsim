@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { GameRow } from "@/lib/game";
 import type { Result } from "@/actions/public";
 import { cx } from "../ui";
+import { notify, promptBox } from "../dialogs";
 
-type Toast = { id: number; tone: "ok" | "error"; text: string };
 type GameListItem = GameRow & { teams: number; selected: boolean };
 
 interface Ctx {
@@ -21,12 +21,7 @@ const AdminCtx = createContext<Ctx | null>(null);
 
 export function AdminProvider({ game, games, children }: { game: GameRow | null; games: GameListItem[]; children: ReactNode }) {
   const router = useRouter();
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const toast = useCallback((text: string, tone: "ok" | "error" = "ok") => {
-    const id = Math.random();
-    setToasts((t) => [...t, { id, tone, text }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 6000 : 2800);
-  }, []);
+  const toast = useCallback((text: string, tone: "ok" | "error" = "ok") => notify(text, tone), []);
   const reload = useCallback(() => router.refresh(), [router]);
   const run = useCallback(
     async <T,>(p: Promise<Result<T>>, okText?: string) => {
@@ -44,13 +39,6 @@ export function AdminProvider({ game, games, children }: { game: GameRow | null;
   return (
     <AdminCtx.Provider value={{ game, games, toast, run, reload }}>
       {children}
-      <div className="fixed inset-x-3 bottom-3 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-80">
-        {toasts.map((t) => (
-          <div key={t.id} role="status" className={cx("animate-pop rounded-md border px-4 py-3 text-sm shadow-2xl", t.tone === "ok" ? "border-up/40 bg-ink-850 text-up" : "border-down/50 bg-[#2a1310] text-down")}>
-            {t.text}
-          </div>
-        ))}
-      </div>
     </AdminCtx.Provider>
   );
 }
@@ -113,13 +101,14 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
-/** Ask for a reason, then run. Returns null if cancelled. */
-export function askReason(what: string): string | null {
-  const r = window.prompt(`${what}\n\nReason (goes in the audit log):`);
-  if (r === null) return null;
-  if (r.trim().length < 3) {
-    window.alert("A reason of at least 3 characters is required.");
-    return null;
-  }
-  return r.trim();
+/** Ask for a reason (goes in the audit log). Resolves to null if cancelled. */
+export async function askReason(what: string): Promise<string | null> {
+  const r = await promptBox({
+    title: what,
+    body: "Reason (goes in the audit log):",
+    placeholder: "e.g. fixing a typo",
+    ok: "Continue",
+    validate: (v) => (v.trim().length < 3 ? "Give a reason of at least 3 characters." : null),
+  });
+  return r === null ? null : r.trim();
 }

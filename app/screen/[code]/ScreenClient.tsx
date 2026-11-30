@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import { getScreenState } from "@/actions/screen";
 import { HALFTIME_AFTER, PHASE_LABEL, PLAY_ROUNDS, SLOT_CODES, SLOT_LABEL, TOTAL_ROUNDS } from "@/lib/constants";
 import type { PublicView } from "@/lib/view";
-import { AttackLog, Leaderboard, Podium, RevealSlotBoard, SharesTable, WhatsGoingOn } from "@/components/game";
+import { AttackLog, Leaderboard, Podium, RevealSlotBoard, SharesTable } from "@/components/game";
+import { Favourites, NewsIntro, WhatsGoingOn } from "@/components/news";
 import { Channel, Clock, ColorBars, Led, Money, OnAir, StaticBurst, cx, useCountdown } from "@/components/ui";
-import { useLive } from "@/components/useLive";
+import { feed, useLive } from "@/components/useLive";
 
 export default function ScreenClient({ code, screenKey }: { code: string; screenKey: string }) {
   const [gameId, setGameId] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
   const { data } = useLive(
-    async () => ({ r: await getScreenState(code, screenKey), at: Date.now() }),
+    async () => ({ r: await feed<Awaited<ReturnType<typeof getScreenState>>>("screen", { code, key: screenKey }), at: Date.now() }),
     { gameId, fast: deciding, fastMs: 1500, slowMs: 4000 },
   );
   const view = data?.r.ok ? data.r.data : null;
@@ -48,8 +49,9 @@ export default function ScreenClient({ code, screenKey }: { code: string; screen
 
         {phase === "ratings" ? (
           <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-6">
-            <WhatsGoingOn events={view.round?.events ?? []} size="xl" />
-            <p className="label text-center text-lg">What will people watch tonight? The numbers are revealed after the round.</p>
+            <NewsIntro events={view.round?.events ?? []} roundNo={rn} storageKey={`screen-news-${view.game.id}-${rn}`} targetId="screen-news" size="xl" />
+            <WhatsGoingOn id="screen-news" events={view.round?.events ?? []} roundNo={rn} size="xl" />
+            <Favourites size="xl" />
           </div>
         ) : null}
 
@@ -187,7 +189,8 @@ function Deciding({ view, offset }: { view: PublicView; offset: number }) {
     <div className="grid flex-1 items-center gap-[4vw] lg:grid-cols-[1.6fr_1fr]">
       <div className="text-center">
         <div className="mx-auto max-w-3xl text-left">
-          <WhatsGoingOn events={view.round?.events ?? []} compact />
+          <WhatsGoingOn events={view.round?.events ?? []} roundNo={view.state.round_no} compact />
+          <div className="mt-3"><Favourites note={false} /></div>
         </div>
         <Clock left={left} paused={paused} size="xl" />
         <div className="label text-xl">No talking to other teams</div>

@@ -93,7 +93,7 @@ export default function StudentsAdmin() {
                   <td className="px-4 py-2 text-ink-300">{s.team ?? <span className="text-ink-600">—</span>}</td>
                   <td className="px-4 py-2 text-right">
                     <button className="mr-3 text-xs text-amber hover:underline" onClick={() => setEdit(s)}>Edit</button>
-                    <button className="text-xs text-ink-400 hover:text-down" onClick={async () => { const r = askReason(`Delete ${s.name} (${s.roll_no})? They are removed from their team too.`); if (r) { await run(deleteStudent(s.id, r), "Deleted"); load(); } }}>Delete</button>
+                    <button className="text-xs text-ink-400 hover:text-down" onClick={async () => { const r = await askReason(`Delete ${s.name} (${s.roll_no})? They are removed from their team too.`); if (r) { await run(deleteStudent(s.id, r), "Deleted"); load(); } }}>Delete</button>
                   </td>
                 </tr>
               ))}
